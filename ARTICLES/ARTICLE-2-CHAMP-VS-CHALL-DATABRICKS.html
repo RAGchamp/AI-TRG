@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Champion vs. Challenger on Databricks &amp; MLflow — Automating a Scikit-learn Credit-Card Dispute Reason Classifier</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --azure:#0078d4;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, #04264d 0%, #0d6efd 55%, #0078d4 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--azure);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--azure); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+  .badge-champ{ background:var(--biz-green); color:#fff; }
+  .badge-chall{ background:var(--biz-purple); color:#fff; }
+  .badge-hold{ background:var(--biz-red); color:#fff; }
+
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+
+  .checklist{ list-style:none; padding-left:0; }
+  .checklist li{ padding:.15rem 0 .15rem 1.7rem; position:relative; }
+  .checklist li::before{
+    content:"\2610"; position:absolute; left:0; top:0;
+    font-size:1.1rem; color:var(--azure); line-height:1.4;
+  }
+
+  main pre{ border-radius:.5rem; margin:0 0 1rem; overflow-x:auto; box-shadow:0 .15rem .5rem rgba(0,0,0,.18); }
+  main pre code.hljs{ padding:1rem 1.25rem; border-radius:.5rem; font-size:.82rem; line-height:1.55; font-family:'Fira Code',Consolas,Monaco,monospace; }
+  .diagram-pre{ background:#04264d; color:#e6edf3; border-radius:.5rem; padding:1.1rem 1.25rem; overflow-x:auto; font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.78rem; line-height:1.5; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .lib-table{ font-size:.85rem; }
+  .lib-table td, .lib-table th{ vertical-align:top; }
+  .lib-table td:first-child{ white-space:nowrap; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">MLOPS PLAYBOOK</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">Model Ops &middot; <code style="background:rgba(0,0,0,.15);">Databricks + MLflow + scikit-learn</code></span>
+        <h1 class="display-6 fw-bold">Champion vs. Challenger, Automated</h1>
+        <p class="lead mb-0">A working reference for automating <strong>champion/challenger</strong> evaluation of a <strong>scikit-learn</strong> classifier that assigns a credit-card <strong>cardholder dispute</strong> to one of <strong>10 dispute reasons</strong> from the cardholder's description &mdash; using <strong>Databricks Jobs/Workflows</strong> to train <strong>10 candidate models</strong> with different hyperparameters, and <strong>MLflow</strong> to track, compare, and promote the winner by <strong>F1 score</strong>.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start align-items-center">
+          <div class="col-6 col-md-4"><span class="badge badge-champ">Champion</span>&nbsp;model version currently serving production</div>
+          <div class="col-6 col-md-4"><span class="badge badge-chall">Challenger</span>&nbsp;newly trained candidate being evaluated</div>
+          <div class="col-6 col-md-4"><span class="badge badge-hold">Hold</span>&nbsp;challenger did not beat champion &mdash; no promotion</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#picture">The Loop in One Picture</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#problem">The Business Problem &amp; the Model</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#concepts">Champion vs. Challenger &mdash; Core Concepts</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#why-platform">Why Databricks + MLflow for This</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#dataprep">Step 1 &mdash; Data Prep &amp; Splits</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#searchspace">Step 2 &mdash; Define 10 Challenger Configurations</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#trainloop">Step 3 &mdash; Training Loop: 10 MLflow Runs</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#f1">Step 4 &mdash; Evaluate by F1 Score</a></div>
+            <div class="toc-item"><span class="toc-num">8</span><a href="#selectbest">Step 5 &mdash; Pick the Best &amp; Compare to Champion</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">9</span><a href="#registry">Step 6 &mdash; Register &amp; Promote via Aliases</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#workflow">Automating It &mdash; the Databricks Workflow</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#guardrails">Guardrails &mdash; Don't Auto-Promote Blindly</a></div>
+            <div class="toc-item"><span class="toc-num">12</span><a href="#monitoring">Monitoring &amp; Re-triggering the Cycle</a></div>
+            <div class="toc-item"><span class="toc-num">13</span><a href="#explainability">Explainability at Inference &mdash; Logging &amp; Similar Records</a></div>
+            <div class="toc-item"><span class="toc-num">14</span><a href="#drift">Why Drift Happens</a></div>
+            <div class="toc-item"><span class="toc-num">15</span><a href="#comparison">Champion vs. Challenger &mdash; Quick Reference</a></div>
+            <div class="toc-item"><span class="toc-num">16</span><a href="#checklist">End-to-End Checklist</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. THE LOOP IN ONE PICTURE -->
+  <section id="picture" class="mb-5">
+    <h2 class="section-title">0. The Loop in One Picture</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Every retraining cycle is the same shape: <strong>train several candidates &rarr; score them all the same way &rarr; keep only the one that's demonstrably better &rarr; make swapping it in (or rolling it back) a one-line alias change</strong>. Automating this means none of those steps require a human to run a notebook by hand &mdash; a Databricks Job does it on a schedule or on new labeled data, and MLflow is the ledger that makes the comparison auditable.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 1. DELTA TABLE &mdash; disputes_labeled (dispute_description, dispute_reason)  &#9474;
+&#9474;    stratified train / validation / test split, versioned by Delta version   &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                    &#9474;
+                                    &#9660;
+&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 2. TRAINING LOOP &mdash; Databricks Job (notebook or for-each task)           &#9474;
+&#9474;    for i, params in enumerate(CHALLENGER_PARAMS):   # 10 configs             &#9474;
+&#9474;        pipe = build_pipeline(params); pipe.fit(X_train, y_train)             &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                    &#9474;
+                                    &#9660;
+&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 3. MLFLOW TRACKING &mdash; one run per config, all in one Experiment          &#9474;
+&#9474;    log_params(params) &middot; log_metric("f1_weighted", &#8230;) &middot; log_model(pipe)     &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                    &#9474;
+                                    &#9660;
+&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 4. SELECT BEST CHALLENGER &mdash; max(f1_weighted) across the 10 runs        &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                    &#9474;
+                                    &#9660;
+&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 5. COMPARE vs. @champion &mdash; Unity Catalog Model Registry                &#9474;
+&#9474;    promote only if f1_weighted &ge; champion_f1 + margin (e.g. +0.5 pts)      &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9474;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+                     beats margin &#9474;                                          &#9474; below margin
+                                   &#9660;                                          &#9660;
+              &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;                    &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+              &#9474; 6a. PROMOTE               &#9474;                    &#9474; 6b. HOLD                  &#9474;
+              &#9474; alias @champion &rarr; new  &#9474;                    &#9474; keep current @champion;   &#9474;
+              &#9474; version; tag @challenger   &#9474;                    &#9474; tag candidate @challenger &#9474;
+              &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9660;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;                    &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                    &#9474;
+                                    &#9660;
+&#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;
+&#9474; 7. SERVING &mdash; batch + online scoring jobs always load                    &#9474;
+&#9474;    models:/cards_prod.disputes_ml.dispute_reason_classifier@champion          &#9474;
+&#9474;    (a rollback is just re-pointing this alias &mdash; no redeploy)              &#9474;
+&#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;</pre>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. PROBLEM -->
+  <section id="problem" class="mb-5">
+    <h2 class="section-title">1. The Business Problem &amp; the Model</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">A credit-card issuer wants every incoming cardholder dispute routed to the correct dispute or chargeback queue the moment it's filed, whether through the mobile app, online banking or a call-center agent. Fraud disputes need the card blocked and reissued straight away. Billing disputes need merchant evidence and the right card-network chargeback reason code. The model reads the free-text <strong>dispute description</strong> the cardholder or agent enters and predicts one of <strong>10 dispute-reason classes</strong> &mdash; Fraud &ndash; Card Not Present, Fraud &ndash; Lost/Stolen Card, Fraud &ndash; Counterfeit/Skimmed, Merchandise/Service Not Received, Not as Described/Defective, Duplicate Charge, Incorrect Amount, Credit Not Processed, Cancelled Recurring Charge, and Other. This is a <strong>single-label, 10-class text classification</strong> problem, typically built as a scikit-learn <code>Pipeline</code> (a text vectorizer such as <code>TfidfVectorizer</code> feeding a classifier such as <code>RandomForestClassifier</code>, <code>LogisticRegression</code>, or gradient-boosted trees).</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">1.1 <span class="step-title">&mdash; Why this model needs a champion/challenger process, not a one-off training run</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>New labeled disputes arrive continuously as dispute analysts close cases &mdash; the class distribution and vocabulary drift over time (new merchant types, subscription and buy-now-pay-later billing, new phrasing, new fraud schemes), so the model that was best six months ago may not be best now.</li>
+          <li>The 10 classes are <strong>imbalanced</strong> (e.g. Fraud &ndash; Card Not Present and Merchandise/Service Not Received dominate; Fraud &ndash; Counterfeit/Skimmed and Incorrect Amount are rare) &mdash; a single accuracy number hides whether the model is quietly failing on the rare-but-costly classes, which is exactly why <strong>F1</strong> (not accuracy) is the metric of record here.</li>
+          <li>The Data Scientist wants to try <strong>10 different hyperparameter configurations</strong> every cycle rather than hand-picking one &mdash; champion/challenger is the disciplined way to run all 10, score them identically, and only replace what's in production if a challenger actually earns it.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. CONCEPTS -->
+  <section id="concepts" class="mb-5">
+    <h2 class="section-title">2. Champion vs. Challenger &mdash; Core Concepts</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Champion</strong> = the model version currently serving predictions in production. <strong>Challenger(s)</strong> = newly trained candidate model(s), evaluated on the same held-out data with the same metric, that are trying to earn the champion's job. The process never lets a challenger take over just because it exists &mdash; it has to <em>beat</em> the champion by a meaningful margin on the agreed metric.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table mb-4">
+        <thead><tr><th>Term</th><th>What it means here</th><th>Where it lives</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Champion</strong></td><td>The model version an alias currently points to; what batch/online scoring actually loads and uses.</td><td>Unity Catalog Model Registry, alias <code>@champion</code></td></tr>
+          <tr><td><strong>Challenger</strong></td><td>Any of the 10 newly trained candidates from this cycle; the best of them is registered and tagged, whether or not it's promoted.</td><td>Unity Catalog Model Registry, alias <code>@challenger</code></td></tr>
+          <tr><td><strong>Evaluation set</strong></td><td>A held-out validation (and separate final test) split that <em>no</em> candidate was trained on, used to score every candidate identically.</td><td>Delta table, fixed split, versioned</td></tr>
+          <tr><td><strong>Decision metric</strong></td><td>F1 score (weighted, given class imbalance) on the evaluation set &mdash; the single number that decides promotion.</td><td>MLflow run metric <code>f1_weighted</code></td></tr>
+          <tr><td><strong>Promotion margin</strong></td><td>The minimum F1 improvement required before swapping the champion &mdash; prevents noise-level differences from causing churn.</td><td>Job parameter, e.g. <code>+0.005</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. WHY PLATFORM -->
+  <section id="why-platform" class="mb-5">
+    <h2 class="section-title">3. Why Databricks + MLflow for This</h2>
+
+    <div class="step-box">
+      <div class="step-bar">3.1 <span class="step-title">&mdash; What each piece contributes</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Component</th><th>Role in this workflow</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Delta Lake / Unity Catalog</strong></td><td>Stores <code>disputes_labeled</code> and the fixed train/val/test split as governed, versioned tables &mdash; every run trains and evaluates on a known, reproducible snapshot of the data.</td></tr>
+              <tr><td><strong>MLflow Tracking</strong></td><td>One <em>Experiment</em> holds all 10 challenger <em>Runs</em> per cycle &mdash; each run captures hyperparameters, F1/precision/recall metrics, the fitted <code>Pipeline</code> artifact, and the environment, so any run is fully reproducible later.</td></tr>
+              <tr><td><strong>MLflow Model Registry (Unity Catalog)</strong></td><td>A single versioned entry per model name (<code>catalog.schema.dispute_reason_classifier</code>) with lightweight <strong>aliases</strong> (<code>@champion</code>, <code>@challenger</code>) instead of the old numeric "stages" &mdash; promotion and rollback are just re-pointing an alias, governed by Unity Catalog permissions.</td></tr>
+              <tr><td><strong>Databricks Jobs / Workflows</strong></td><td>Orchestrates the whole cycle unattended: train 10 challengers &rarr; evaluate &amp; compare &rarr; promote-or-hold &rarr; notify, on a schedule or triggered by new labeled data landing in the Delta table.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. DATA PREP -->
+  <section id="dataprep" class="mb-5">
+    <h2 class="section-title">4. Step 1 &mdash; Data Prep &amp; Splits</h2>
+
+    <div class="step-box">
+      <div class="step-bar">4.1 <span class="step-title">&mdash; Fix the split before touching any hyperparameters</span></div>
+      <div class="step-body">
+        <p>Every one of the 10 challengers has to be judged on the <strong>exact same</strong> held-out data, or the comparison is meaningless. Read the labeled disputes from a governed Delta table, do a <strong>stratified</strong> split (10 classes, several rare) so every class appears in train/val/test in roughly the same proportion, and persist the split so the evaluation job can reload it deterministically.</p>
+        <pre><code class="language-python">from sklearn.model_selection import train_test_split
+import pandas as pd
+
+df = spark.table("cards_prod.disputes_ml.disputes_labeled").toPandas()
+# columns: dispute_id, dispute_description, dispute_reason   (card numbers already tokenized/redacted)
+
+X_trainval, X_test, y_trainval, y_test = train_test_split(
+    df["dispute_description"], df["dispute_reason"],
+    test_size=0.15, stratify=df["dispute_reason"], random_state=42,
+)
+X_train, X_val, y_train, y_val = train_test_split(
+    X_trainval, y_trainval,
+    test_size=0.15, stratify=y_trainval, random_state=42,
+)
+
+# persist so every challenger trains/evaluates on the identical split
+spark.createDataFrame(pd.DataFrame({"dispute_description": X_train, "dispute_reason": y_train})) \
+     .write.mode("overwrite").saveAsTable("cards_prod.disputes_ml.disputes_train")
+# ... repeat for disputes_val, disputes_test</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. SEARCH SPACE -->
+  <section id="searchspace" class="mb-5">
+    <h2 class="section-title">5. Step 2 &mdash; Define 10 Challenger Configurations</h2>
+
+    <div class="step-box">
+      <div class="step-bar">5.1 <span class="step-title">&mdash; A pipeline factory plus an explicit list of 10 param sets</span></div>
+      <div class="step-body">
+        <p>Wrap the vectorizer and classifier in one <code>Pipeline</code> so each challenger is trained and logged as a single artifact. Since the Data Scientist wants exactly <strong>10 runs</strong> with different parameters, define 10 explicit configurations up front &mdash; this keeps every cycle reproducible and easy to diff run-to-run. (For a smarter search later, the same loop body drops straight into Hyperopt with <code>SparkTrials</code> for distributed random/Bayesian search &mdash; see the callout below.)</p>
+        <pre><code class="language-python">from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.ensemble import RandomForestClassifier
+
+def build_pipeline(params):
+    return Pipeline([
+        ("tfidf", TfidfVectorizer(
+            max_features=params["max_features"],
+            ngram_range=params["ngram_range"],
+            min_df=params["min_df"],
+        )),
+        ("clf", RandomForestClassifier(
+            n_estimators=params["n_estimators"],
+            max_depth=params["max_depth"],
+            class_weight="balanced",   # helps with the rare classes (Counterfeit, Incorrect Amount)
+            random_state=42,
+        )),
+    ])
+
+# 10 challenger configurations for this cycle
+CHALLENGER_PARAMS = [
+    {"max_features": 5000,  "ngram_range": (1, 1), "min_df": 2, "n_estimators": 200, "max_depth": None},
+    {"max_features": 5000,  "ngram_range": (1, 2), "min_df": 2, "n_estimators": 300, "max_depth": 20},
+    {"max_features": 8000,  "ngram_range": (1, 2), "min_df": 1, "n_estimators": 300, "max_depth": 30},
+    {"max_features": 8000,  "ngram_range": (1, 1), "min_df": 3, "n_estimators": 400, "max_depth": None},
+    {"max_features": 10000, "ngram_range": (1, 2), "min_df": 2, "n_estimators": 500, "max_depth": 25},
+    {"max_features": 10000, "ngram_range": (1, 3), "min_df": 1, "n_estimators": 400, "max_depth": 15},
+    {"max_features": 3000,  "ngram_range": (1, 1), "min_df": 5, "n_estimators": 150, "max_depth": 10},
+    {"max_features": 6000,  "ngram_range": (1, 2), "min_df": 2, "n_estimators": 250, "max_depth": None},
+    {"max_features": 12000, "ngram_range": (1, 2), "min_df": 1, "n_estimators": 600, "max_depth": 30},
+    {"max_features": 7000,  "ngram_range": (1, 3), "min_df": 2, "n_estimators": 350, "max_depth": 20},
+]
+assert len(CHALLENGER_PARAMS) == 10</code></pre>
+        <div class="card shadow-sm accent-yellow mt-3 mb-0">
+          <div class="card-body py-2 small">
+            <strong>Scaling up later:</strong> once this loop works, the same 10-run cycle can become 10 <em>parallel</em> Databricks Job tasks via a <code>for_each_task</code> (Section 10), or the fixed list can be replaced by <code>hyperopt.fmin(..., trials=SparkTrials(parallelism=10))</code> to search hyperparameters intelligently instead of by hand &mdash; MLflow logging stays identical either way.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">5.2 <span class="step-title">&mdash; What each parameter actually does, in plain English</span></div>
+      <div class="step-body">
+        <p>Take one example dispute description: <em>&ldquo;I was charged twice for the same hotel stay &mdash; two identical $412 charges on the same day, and the hotel has not reversed one.&rdquo;</em> Here's what each knob changes about how the model reads it.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Parameter</th><th>What it controls</th><th>Effect of a low vs. high value</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>max_features</strong></td>
+                <td>The size of the vocabulary the model is allowed to learn from &mdash; the top N most useful words/phrases across all training disputes.</td>
+                <td><strong>Low (3000):</strong> rare-but-diagnostic words like &ldquo;skimmer&rdquo; or &ldquo;cloned&rdquo; get crowded out by generic words like &ldquo;charge&rdquo; &mdash; hurts rare classes.<br><strong>High (12000):</strong> keeps far more terms, including one-off noise (typos, names, addresses) &mdash; risks overfitting (see 5.4 for what that looks like in production).</td>
+              </tr>
+              <tr>
+                <td><strong>ngram_range</strong></td>
+                <td>Whether the model reads single words only, or also 2&ndash;3 word phrases.</td>
+                <td><strong>(1,1):</strong> sees &ldquo;not&rdquo; and &ldquo;received&rdquo; separately and must infer the connection.<br><strong>(1,2)/(1,3):</strong> sees &ldquo;not received&rdquo; as one feature, directly distinguishing it from a phrase like &ldquo;received damaged&rdquo; (Not as Described, not Merchandise Not Received), or &ldquo;charged twice&rdquo; from &ldquo;charged more&rdquo; (Duplicate Charge vs. Incorrect Amount).</td>
+              </tr>
+              <tr>
+                <td><strong>min_df</strong></td>
+                <td>How many different disputes a word/phrase must appear in before it's allowed as a feature at all.</td>
+                <td><strong>Low (1):</strong> keeps rare but meaningful terms (e.g. &ldquo;skimmer&rdquo; seen in only 2 disputes) &mdash; but also keeps noise.<br><strong>High (5):</strong> cleaner vocabulary, but discards rare words that may be exactly what distinguishes Counterfeit/Skimmed or Incorrect Amount disputes.</td>
+              </tr>
+              <tr>
+                <td><strong>n_estimators</strong></td>
+                <td>How many decision trees vote in the Random Forest.</td>
+                <td><strong>Low (150):</strong> trains fast, but predictions can vary more run-to-run.<br><strong>High (600):</strong> more stable predictions (averaged over more votes), at higher training/inference cost, with diminishing returns.</td>
+              </tr>
+              <tr>
+                <td><strong>max_depth</strong></td>
+                <td>How many yes/no splits each tree is allowed before it must stop.</td>
+                <td><strong>None:</strong> trees grow until they fully memorize the training data &mdash; can overfit to phrasing it has already seen.<br><strong>Low (10):</strong> shallow, forced to generalize &mdash; safer, but may be too simple to separate closely related classes (e.g. Duplicate Charge vs. Incorrect Amount).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">5.3 <span class="step-title">&mdash; Two of the 10 configs, side by side</span></div>
+      <div class="step-body">
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-bold" style="background:var(--biz-blue-dark); color:#fff;">Row 7 &mdash; conservative</div>
+              <div class="card-body">
+                <p class="mb-1"><code>max_features=3000, ngram_range=(1,1), min_df=5, n_estimators=150, max_depth=10</code></p>
+                <p class="mb-0">Small vocabulary, single words only, discards anything under 5 occurrences, few shallow trees. Trains fastest and is least likely to overfit &mdash; but most likely to <strong>underperform on rare classes</strong> (Counterfeit/Skimmed, Incorrect Amount) because it can't use multi-word context and drops rare distinguishing words.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+              <div class="card-header fw-bold" style="background:var(--biz-purple); color:#fff;">Row 9 &mdash; expressive</div>
+              <div class="card-body">
+                <p class="mb-1"><code>max_features=12000, ngram_range=(1,2), min_df=1, n_estimators=600, max_depth=30</code></p>
+                <p class="mb-0">Large vocabulary, keeps two-word phrases, keeps even single-occurrence words, many deep trees. Best chance of capturing subtle rare-class signal &mdash; but also the config <strong>most at risk of overfitting</strong> to noise in the training set, and the slowest to train.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="mt-3 mb-0 small text-muted">This is exactly why all 10 are run and held-out F1 decides the winner &mdash; Row 9 might look best on paper by memorizing training quirks, but if its validation macro F1 (the rare-class guardrail from Section 7) is worse than a mid-range config, that's the guardrail catching it before it ever reaches <code>@champion</code>.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">5.4 <span class="step-title">&mdash; Overfitting in practice: what &ldquo;keeps far more terms, including one-off noise&rdquo; actually does to predictions</span></div>
+      <div class="step-body">
+        <p>A high <code>max_features</code> combined with <code>min_df: 1</code> and <code>max_depth: None</code> (Row 9's combination) doesn't just make the model slower &mdash; it lets the vocabulary fill up with terms that are <strong>coincidentally</strong> correlated with a label in the training data, but have no real relationship to the dispute reason. The model can't tell the difference between "this word means something" and "this word just happened to show up a few times with this label" &mdash; it will happily learn both as if they were equally valid signal.</p>
+
+        <div class="card shadow-sm accent-red mb-3">
+          <div class="card-body">
+            <p class="mb-2"><strong>Worked example:</strong> Suppose dispute analyst <em>R. Alvarez</em> works most disputes from the travel and airline merchant portfolio, and that portfolio happens to file mostly <strong>Merchandise/Service Not Received</strong> disputes (cancelled flights, unused bookings). Purely by coincidence of who works which portfolio &mdash; not because the name has any real connection to non-delivery &mdash; the token &ldquo;alvarez&rdquo; shows up disproportionately often in Not Received dispute descriptions in the training set (analyst notes get appended to the free text). With <code>min_df: 1</code> and a 12,000-word vocabulary, &ldquo;alvarez&rdquo; is kept as a real feature, and a deep, unconstrained tree (<code>max_depth: None</code>) can and will carve out a split on it, because splitting on it happens to reduce error <em>on the training set</em>.</p>
+            <p class="mb-0">Now a brand-new dispute comes in, also worked by Alvarez, but it's actually fraud: <em>&ldquo;Alvarez reviewed: cardholder says the card was in their wallet when an airline ticket was bought online from another country.&rdquo;</em> The model has learned &ldquo;alvarez&rdquo; &rarr; lean Not Received, so it <strong>confidently misroutes</strong> a Card-Not-Present fraud dispute to the merchant-dispute queue. The card isn't blocked, the fraudster keeps using it, and the case starts in the wrong process against the Regulation Z clock. Nothing about the actual dispute content justified that prediction &mdash; the model latched onto a name that was never a genuine signal, and it will keep making this exact mistake on every future dispute Alvarez touches, regardless of what actually happened.</p>
+          </div>
+        </div>
+
+        <ul class="checklist mb-3">
+          <li><strong>Confident but wrong:</strong> this isn't the model being unsure and guessing &mdash; a tree that split cleanly on a memorized quirk in training data will vote for the wrong class with high confidence, which is worse operationally than an uncertain prediction a human would double-check.</li>
+          <li><strong>Hurts closely related classes most:</strong> the same mechanism dilutes the genuinely useful signal that separates easily confused pairs &mdash; e.g. Duplicate Charge vs. Incorrect Amount &mdash; because tree splits get "spent" on noise features (typos, names, one-off phrases) instead of on the words that actually distinguish the two causes.</li>
+          <li><strong>Compounds on rare classes:</strong> Counterfeit/Skimmed and Incorrect Amount have the fewest training examples to begin with, so a handful of spurious, high-<code>max_features</code>/low-<code>min_df</code> tokens can dominate what little signal those classes have, making the model's rare-class behavior effectively random noise dressed up as a confident prediction.</li>
+        </ul>
+
+        <p><strong>How to catch it before it's promoted:</strong> log the metric on the <em>training</em> set as well as the validation set for every run, and compare the gap.</p>
+        <pre><code class="language-python">train_preds = pipe.predict(X_train)
+train_f1 = f1_score(y_train, train_preds, average="weighted")
+mlflow.log_metric("f1_weighted_train", train_f1)
+mlflow.log_metric("f1_weighted_train_val_gap", train_f1 - f1_weighted)</code></pre>
+        <p class="mb-0">A config like Row 9 typically shows something like <code>train_f1_weighted &asymp; 0.98</code> against <code>val_f1_weighted &asymp; 0.81</code> &mdash; a 17-point gap, meaning it has essentially memorized the training disputes (including the "alvarez" shortcut) rather than learned generalizable language patterns. A config like Row 4 might show <code>train &asymp; 0.90</code> vs. <code>val &asymp; 0.88</code> &mdash; a 2-point gap. Even if Row 9's raw validation F1 looks competitive, the wide train/val gap is the tell that its score is inflated by memorized noise and won't hold up on the genuinely new phrasing every future live dispute will contain &mdash; which is exactly the promotion-margin and guardrail logic in Sections 8 and 11 is there to catch.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. TRAIN LOOP -->
+  <section id="trainloop" class="mb-5">
+    <h2 class="section-title">6. Step 3 &mdash; Training Loop: 10 MLflow Runs</h2>
+
+    <div class="step-box">
+      <div class="step-bar">6.1 <span class="step-title">&mdash; One MLflow run per configuration, all under one Experiment</span></div>
+      <div class="step-body">
+        <p>Each of the 10 iterations opens its own <code>mlflow.start_run()</code>, fits the pipeline, and logs parameters, metrics, and the model artifact together &mdash; so later, any run can be reproduced or re-inspected in isolation. Logging every run under the same experiment path is what makes "compare 10 runs" a single MLflow query instead of manual bookkeeping.</p>
+        <pre><code class="language-python">import mlflow
+from mlflow.models.signature import infer_signature
+from sklearn.metrics import f1_score
+
+mlflow.set_experiment("/Shared/disputes/dispute_reason_champion_challenger")
+
+run_results = []
+
+for i, params in enumerate(CHALLENGER_PARAMS):
+    with mlflow.start_run(run_name=f"challenger_{i:02d}") as run:
+        mlflow.log_params(params)
+        mlflow.set_tags({"candidate_type": "challenger", "model_family": "tfidf_random_forest"})
+
+        pipe = build_pipeline(params)
+        pipe.fit(X_train, y_train)
+
+        val_preds = pipe.predict(X_val)
+        f1_weighted = f1_score(y_val, val_preds, average="weighted")
+        f1_macro = f1_score(y_val, val_preds, average="macro")   # watch the rare classes too
+
+        mlflow.log_metric("f1_weighted", f1_weighted)
+        mlflow.log_metric("f1_macro", f1_macro)
+
+        signature = infer_signature(X_val, val_preds)
+        mlflow.sklearn.log_model(
+            pipe, artifact_path="model",
+            signature=signature,
+            input_example=X_val.iloc[:3],
+        )
+
+        run_results.append({"run_id": run.info.run_id, "f1_weighted": f1_weighted, "params": params})
+        print(f"[{i:02d}] f1_weighted={f1_weighted:.4f}  f1_macro={f1_macro:.4f}")</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. F1 -->
+  <section id="f1" class="mb-5">
+    <h2 class="section-title">7. Step 4 &mdash; Evaluate by F1 Score</h2>
+
+    <div class="step-box">
+      <div class="step-bar">7.1 <span class="step-title">&mdash; Why F1, and which average, for this 10-class problem</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Not accuracy:</strong> with imbalanced classes, a model that always predicts "Fraud &ndash; Card Not Present" can look accurate while being useless for Counterfeit/Skimmed or Incorrect Amount disputes. F1 balances precision and recall per class before combining them.</li>
+          <li><strong>Weighted F1</strong> (<code>average="weighted"</code>) is the primary <em>decision metric</em> &mdash; it reflects overall routing quality proportional to how often each dispute reason actually occurs, which matches the business goal of routing disputes correctly on average.</li>
+          <li><strong>Macro F1</strong> (<code>average="macro"</code>) is logged alongside it as a <em>guardrail</em> metric &mdash; it treats all 10 classes equally, so a challenger that wins on weighted F1 by sacrificing the rare classes should be visible before it's promoted (see Section 11).</li>
+          <li>Log a full <code>classification_report</code> (or per-class F1) as an MLflow artifact on every run, not just the two headline numbers &mdash; it's the first thing a reviewer opens when deciding whether to trust a promotion.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. SELECT BEST -->
+  <section id="selectbest" class="mb-5">
+    <h2 class="section-title">8. Step 5 &mdash; Pick the Best &amp; Compare to Champion</h2>
+
+    <div class="step-box">
+      <div class="step-bar">8.1 <span class="step-title">&mdash; Rank the 10 challengers, then compare the winner to production</span></div>
+      <div class="step-body">
+        <p>Picking the best of the 10 is a simple <code>max()</code> over the logged metric &mdash; but that's only "best challenger," not "worthy of production." The challenger's F1 is then compared against the <strong>current champion's</strong> F1 (fetched from its registered run via the <code>@champion</code> alias), and only promoted if it clears a <strong>promotion margin</strong>.</p>
+        <pre><code class="language-python">from mlflow.tracking import MlflowClient
+import mlflow.exceptions
+
+client = MlflowClient()
+
+best = max(run_results, key=lambda r: r["f1_weighted"])
+print(f"Best challenger: run_id={best['run_id']}  f1_weighted={best['f1_weighted']:.4f}")
+
+MODEL_NAME = "cards_prod.disputes_ml.dispute_reason_classifier"
+PROMOTION_MARGIN = 0.005   # require >= 0.5 pt absolute F1 gain before swapping champions
+
+try:
+    champion_version = client.get_model_version_by_alias(MODEL_NAME, "champion")
+    champion_f1 = client.get_run(champion_version.run_id).data.metrics["f1_weighted"]
+except mlflow.exceptions.RestException:
+    champion_f1 = -1.0   # no champion registered yet -- first cycle
+
+print(f"Current champion f1_weighted={champion_f1:.4f}")
+should_promote = best["f1_weighted"] >= champion_f1 + PROMOTION_MARGIN</code></pre>
+        <p class="mt-2 mb-0 small text-muted">Equivalently, <code>mlflow.search_runs(experiment_names=[...], order_by=["metrics.f1_weighted DESC"])</code> returns all 10 runs pre-sorted, which is convenient when this logic runs as its own downstream task rather than in the same process as training.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. REGISTRY -->
+  <section id="registry" class="mb-5">
+    <h2 class="section-title">9. Step 6 &mdash; Register &amp; Promote via Aliases</h2>
+
+    <div class="step-box">
+      <div class="step-bar">9.1 <span class="step-title">&mdash; Register every winning challenger; promote only the ones that earn it</span></div>
+      <div class="step-body">
+        <p>Register the best challenger as a new version of the model <em>every cycle</em>, regardless of outcome &mdash; that keeps a full audit trail of every candidate that was ever "the best of 10." Tag it <code>@challenger</code> always; move <code>@champion</code> to it only when it clears the margin from Step 5. Because promotion is just moving an alias to a version that already exists, <strong>rollback is the same one-line operation in reverse</strong>.</p>
+        <pre><code class="language-python">model_uri = f"runs:/{best['run_id']}/model"
+mv = mlflow.register_model(model_uri, MODEL_NAME)
+
+client.set_registered_model_alias(MODEL_NAME, "challenger", mv.version)
+client.set_model_version_tag(MODEL_NAME, mv.version, "f1_weighted", f"{best['f1_weighted']:.4f}")
+client.set_model_version_tag(MODEL_NAME, mv.version, "cycle_date", str(date.today()))
+
+if should_promote:
+    client.set_registered_model_alias(MODEL_NAME, "champion", mv.version)
+    print(f"Promoted version {mv.version} to @champion (f1_weighted={best['f1_weighted']:.4f})")
+else:
+    print(f"Held: challenger f1_weighted={best['f1_weighted']:.4f} did not beat "
+          f"champion {champion_f1:.4f} + margin {PROMOTION_MARGIN}")
+
+# Rollback, any time, is just:
+#   client.set_registered_model_alias(MODEL_NAME, "champion", previous_good_version)</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. WORKFLOW -->
+  <section id="workflow" class="mb-5">
+    <h2 class="section-title">10. Automating It &mdash; the Databricks Workflow</h2>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">&mdash; A multi-task Job, deployed as code via Databricks Asset Bundles</span></div>
+      <div class="step-body">
+        <p>Everything above becomes unattended by wiring it into a Databricks Job with three tasks: <strong>train</strong> (the 10-run loop), <strong>evaluate &amp; promote</strong> (Steps 5&ndash;6), and <strong>notify</strong>. Defining it in a <code>databricks.yml</code> Asset Bundle means the whole champion/challenger pipeline &mdash; not just the model &mdash; is version-controlled and code-reviewed.</p>
+        <pre><code class="language-yaml">resources:
+  jobs:
+    dispute_reason_champion_challenger:
+      name: dispute-reason-champion-challenger
+      schedule:
+        quartz_cron_expression: "0 0 3 1 */3 ?"   # 03:00, the 1st, every 3 months
+        timezone_id: "America/Chicago"
+      tasks:
+        - task_key: train_challengers
+          notebook_task:
+            notebook_path: ./notebooks/01_train_challengers.py
+            base_parameters:
+              experiment_path: /Shared/disputes/dispute_reason_champion_challenger
+          new_cluster:
+            spark_version: "15.4.x-cpu-ml-scala2.12"
+            node_type_id: "Standard_DS4_v2"
+            num_workers: 2
+
+        - task_key: evaluate_and_promote
+          depends_on:
+            - task_key: train_challengers
+          notebook_task:
+            notebook_path: ./notebooks/02_evaluate_and_promote.py
+            base_parameters:
+              model_name: cards_prod.disputes_ml.dispute_reason_classifier
+              promotion_margin: "0.005"
+          new_cluster:
+            spark_version: "15.4.x-cpu-ml-scala2.12"
+            node_type_id: "Standard_DS4_v2"
+            num_workers: 1
+
+        - task_key: notify_team
+          depends_on:
+            - task_key: evaluate_and_promote
+          email_notifications:
+            on_success: ["ml-team@example.com"]
+            on_failure: ["ml-team@example.com"]
+          notebook_task:
+            notebook_path: ./notebooks/03_notify_slack.py</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.2 <span class="step-title">&mdash; Optional: run the 10 challengers as parallel tasks instead of a Python loop</span></div>
+      <div class="step-body">
+        <p>For faster cycles, a <code>for_each_task</code> fans the 10 configurations out as concurrent Job tasks instead of a sequential loop inside one notebook &mdash; each iteration still logs to the same MLflow experiment, so Step 5's comparison logic is unchanged.</p>
+        <pre><code class="language-yaml">- task_key: train_one_challenger
+  for_each_task:
+    inputs: "{{job.parameters.challenger_configs}}"   # JSON array of the 10 param dicts
+    concurrency: 5
+    task:
+      task_key: train_one_challenger_iteration
+      notebook_task:
+        notebook_path: ./notebooks/01b_train_single_challenger.py
+        base_parameters:
+          params_json: "{{input}}"</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.3 <span class="step-title">&mdash; Triggering, not just scheduling</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Time-based:</strong> the cron schedule above (e.g. quarterly) covers steady, low-drift periods.</li>
+          <li><strong>Data-driven:</strong> a Databricks Job <em>file arrival</em> or table-update trigger can kick off the same Job as soon as enough new labeled disputes land in <code>disputes_labeled</code>, instead of waiting for the calendar.</li>
+          <li><strong>Drift-driven:</strong> a Lakehouse Monitoring alert on the serving inference table (Section 12) can call the Jobs API to trigger an out-of-cycle run when the champion's live performance looks off.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. GUARDRAILS -->
+  <section id="guardrails" class="mb-5">
+    <h2 class="section-title">11. Guardrails &mdash; Don't Auto-Promote Blindly</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">A higher F1 on one validation split is necessary but not sufficient to trust a model with dispute routing. In a regulated card-issuing context especially (Regulation Z billing-error timelines, card-network chargeback windows, model risk management review), treat automated promotion as a <em>proposal</em> the pipeline makes, with checks that can veto it.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">&mdash; Checks to run before (or instead of) auto-promoting</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Promotion margin</strong> (Section 8): never promote on a fractional, likely-noise F1 difference.</li>
+          <li><strong>Per-class check:</strong> verify the challenger's macro F1 and per-class F1 on the rare classes (Counterfeit/Skimmed, Incorrect Amount) didn't regress even if weighted F1 improved &mdash; a class-level drop is a common failure mode a single aggregate metric hides.</li>
+          <li><strong>Final held-out test set:</strong> re-confirm the winning challenger's F1 on the untouched test split (never seen during the 10-run comparison) before promoting, to catch validation-set overfitting from repeated comparisons.</li>
+          <li><strong>Shadow / canary rollout:</strong> for a first production swap, route a small percentage of live traffic to the challenger (or score it silently alongside the champion) before it takes 100% of traffic.</li>
+          <li><strong>Human sign-off gate:</strong> for a dispute-routing model, add a manual-approval Job task (or a review step before the Job's final promotion task runs) so a Data Scientist confirms the decision rather than fully automating the production swap end-to-end.</li>
+          <li><strong>Audit trail:</strong> every promotion/hold decision, its metrics, and who (or what job run) approved it should land in a Delta table for compliance and model-risk review &mdash; not just live in MLflow tags.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 12. MONITORING -->
+  <section id="monitoring" class="mb-5">
+    <h2 class="section-title">12. Monitoring &amp; Re-triggering the Cycle</h2>
+
+    <div class="step-box">
+      <div class="step-bar">12.1 <span class="step-title">&mdash; Close the loop after promotion</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Log every production prediction (dispute, predicted dispute reason, model version) to an <strong>inference table</strong>; use Databricks Lakehouse Monitoring to track prediction-class distribution and input drift on <code>dispute_description</code> over time.</li>
+          <li>Once true labels catch up (a dispute analyst confirms the actual dispute reason when the case closes), compute <strong>live F1</strong> on production traffic and compare it to the offline F1 that justified the promotion &mdash; a large gap flags a validation set that no longer represents reality.</li>
+          <li>Drift or degradation alerts should be able to <strong>trigger the same Job</strong> from Section 10 out-of-cycle, so the champion/challenger loop responds to real signal, not just the calendar.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 13. EXPLAINABILITY -->
+  <section id="explainability" class="mb-5">
+    <h2 class="section-title">13. Explainability at Inference &mdash; Logging Inputs, Outputs &amp; Similar Training Records</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Every app that calls the model should produce more than just a label. For each live prediction, log the <strong>input</strong> (the dispute description), the <strong>model's output</strong> (predicted dispute reason + confidence), and the <strong>top-k most similar training disputes</strong> along with their true dispute reasons &mdash; so a dispute analyst, auditor, or Data Scientist reviewing any single prediction can see exactly what the model was "reminded of" when it made that call, not just the number it produced.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.1 <span class="step-title">&mdash; Why this matters for a dispute-routing model specifically</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Trust &amp; adoption:</strong> a dispute analyst is far more likely to accept a routing decision if they can see "here are 5 past disputes that read like this one, and here's how they were classified" instead of a bare label.</li>
+          <li><strong>Faster debugging of misroutes:</strong> when a dispute is misrouted, the logged neighbors show immediately whether the model was reasoning from genuinely similar cases (a hard, borderline dispute) or from spurious ones (the overfitting failure mode from Section 5.4) &mdash; without needing to re-run anything.</li>
+          <li><strong>Audit &amp; compliance:</strong> card issuing is a regulated domain; being able to reconstruct "why did the model say this, for this specific dispute, on this date" from a log supports Regulation Z dispute handling, card-network audits and model risk management, and is often a compliance requirement, not just a nice-to-have.</li>
+          <li><strong>Feeds back into Section 11's guardrails:</strong> a running sample of "input, prediction, neighbors, human-corrected label" is exactly the data needed to spot systematic errors before the next champion/challenger cycle.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.2 <span class="step-title">&mdash; The approach: reuse the model's own vector space as the similarity space</span></div>
+      <div class="step-body">
+        <p>No new model is needed for this. The <code>TfidfVectorizer</code> already inside the champion <code>Pipeline</code> turns any dispute description into a numeric vector &mdash; the same space the classifier itself reasons in. Fit a <code>NearestNeighbors</code> index over the <strong>training set's</strong> vectors once, at training time, and ship it alongside the model as its own MLflow artifact. At inference time, vectorize the live input with that same fitted vectorizer and query the index for the closest training disputes.</p>
+        <div class="card shadow-sm accent-yellow mb-0">
+          <div class="card-body py-2 small">
+            <strong>Important:</strong> the neighbor index is tied to a specific model version, not the model name in general &mdash; every time a new challenger is promoted (Section 9), its vectorizer's vocabulary is different, so the neighbor index has to be rebuilt and logged as part of <em>that</em> run, the same way the model artifact itself is.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.3 <span class="step-title">&mdash; Build &amp; log the neighbor index when each challenger is trained</span></div>
+      <div class="step-body">
+        <p>Add this inside the same training loop from Section 6, right after <code>pipe.fit(X_train, y_train)</code>, so every challenger &mdash; and eventually the promoted champion &mdash; carries its own matching lookup index.</p>
+        <pre><code class="language-python">from sklearn.neighbors import NearestNeighbors
+import joblib, pandas as pd
+
+vectorizer = pipe.named_steps["tfidf"]
+X_train_vec = vectorizer.transform(X_train)
+
+neighbor_index = NearestNeighbors(n_neighbors=5, metric="cosine")
+neighbor_index.fit(X_train_vec)
+
+joblib.dump(neighbor_index, "/tmp/neighbor_index.joblib")
+mlflow.log_artifact("/tmp/neighbor_index.joblib", artifact_path="explainability")
+
+train_lookup = pd.DataFrame({
+    "train_row_id": X_train.index,
+    "dispute_description": X_train.values,
+    "dispute_reason": y_train.values,
+})
+train_lookup.to_parquet("/tmp/train_lookup.parquet")
+mlflow.log_artifact("/tmp/train_lookup.parquet", artifact_path="explainability")</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.4 <span class="step-title">&mdash; At inference time: score, find neighbors, log everything</span></div>
+      <div class="step-body">
+        <p>The serving app loads the champion model as usual, but also downloads the matching <code>explainability/</code> artifacts for that exact run, and writes one row per prediction to a dedicated Delta log table.</p>
+        <pre><code class="language-python">import mlflow, joblib, pandas as pd
+from mlflow.tracking import MlflowClient
+from datetime import datetime, timezone
+
+client = MlflowClient()
+champion = client.get_model_version_by_alias(MODEL_NAME, "champion")
+pipe = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@champion")
+
+idx_path = client.download_artifacts(champion.run_id, "explainability/neighbor_index.joblib")
+lookup_path = client.download_artifacts(champion.run_id, "explainability/train_lookup.parquet")
+neighbor_index = joblib.load(idx_path)
+train_lookup = pd.read_parquet(lookup_path)
+
+def score_and_log(dispute_id, dispute_description):
+    predicted_class = pipe.predict([dispute_description])[0]
+    predicted_conf = float(pipe.predict_proba([dispute_description]).max())
+
+    input_vec = pipe.named_steps["tfidf"].transform([dispute_description])
+    distances, indices = neighbor_index.kneighbors(input_vec, n_neighbors=5)
+    neighbors = train_lookup.iloc[indices[0]].copy()
+    neighbors["similarity"] = 1 - distances[0]
+
+    log_row = {
+        "dispute_id": dispute_id,
+        "dispute_description": dispute_description,
+        "model_version": champion.version,
+        "predicted_dispute_reason": predicted_class,
+        "predicted_confidence": predicted_conf,
+        "similar_training_disputes": neighbors[
+            ["train_row_id", "dispute_description", "dispute_reason", "similarity"]
+        ].to_dict("records"),
+        "scored_at": datetime.now(timezone.utc).isoformat(),
+    }
+    spark.createDataFrame([log_row]).write.mode("append") \
+         .saveAsTable("cards_prod.disputes_ml.prediction_explainability_log")
+    return log_row</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.5 <span class="step-title">&mdash; What a reviewer actually sees</span></div>
+      <div class="step-body">
+        <p>For the live input <em>&ldquo;I was charged twice for the same hotel stay &mdash; two identical $412 charges on the same day, and the hotel has not reversed one.&rdquo;</em>, the logged record renders as something like this:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th></th><th>Text</th><th>Dispute reason</th><th>Similarity</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Live input</strong></td><td>&ldquo;I was charged twice for the same hotel stay &mdash; two identical $412 charges&hellip;&rdquo;</td><td><strong>Model output: Duplicate Charge</strong> (conf. 0.89)</td><td>&mdash;</td></tr>
+              <tr><td>Neighbor 1</td><td>&ldquo;Hotel billed me two times for one night, same amount, same date&rdquo;</td><td>Duplicate Charge</td><td>0.91</td></tr>
+              <tr><td>Neighbor 2</td><td>&ldquo;Two identical charges from the same merchant on my statement&rdquo;</td><td>Duplicate Charge</td><td>0.88</td></tr>
+              <tr><td>Neighbor 3</td><td>&ldquo;Charged twice for one booking, merchant said it would reverse but never did&rdquo;</td><td>Duplicate Charge</td><td>0.85</td></tr>
+              <tr><td>Neighbor 4</td><td>&ldquo;Hotel charged $412 but my confirmed rate was $312&rdquo;</td><td class="text-danger">Incorrect Amount</td><td>0.79</td></tr>
+              <tr><td>Neighbor 5</td><td>&ldquo;Same restaurant charge posted twice on my card&rdquo;</td><td>Duplicate Charge</td><td>0.77</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 mb-0">Four of five neighbors agree with the model's call, which is reassuring; the one disagreeing neighbor (Incorrect Amount, at a noticeably lower similarity) is worth a glance but isn't a red flag on its own. If instead 3 of 5 neighbors disagreed with the model's prediction, that's a concrete, explainable reason to route that specific dispute to a human reviewer rather than trusting the label blindly &mdash; a rule this same logging table makes easy to automate downstream.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.6 <span class="step-title">&mdash; Trade-offs to plan for</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Latency:</strong> the neighbor lookup adds a vectorize-and-search step on top of <code>predict()</code> &mdash; for a small-to-mid training set (tens of thousands of disputes) this is milliseconds with scikit-learn's <code>NearestNeighbors</code>; at larger scale, swap in an approximate nearest-neighbor library or Databricks Vector Search.</li>
+          <li><strong>Storage growth:</strong> the <code>prediction_explainability_log</code> table grows with every scored dispute and embeds 5 neighbor records per row &mdash; plan retention/partitioning the same way you would any other high-volume Delta table.</li>
+          <li><strong>Re-indexing on every promotion:</strong> because the index depends on the vectorizer's vocabulary, it must be rebuilt and logged every training cycle (Section 13.3), not maintained separately &mdash; skipping this means the champion and its "reference cases" silently fall out of sync.</li>
+          <li><strong>TF-IDF similarity &ne; semantic similarity:</strong> two disputes can be worded very differently but mean the same thing (or vice versa) &mdash; TF-IDF neighbors are a faithful reflection of what <em>this</em> model actually sees, which is the right tool for explaining <em>this</em> model's behavior, even though a true semantic-embedding index (e.g. sentence embeddings) would find conceptually similar disputes TF-IDF misses.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. DRIFT -->
+  <section id="drift" class="mb-5">
+    <h2 class="section-title">14. Why Drift Happens</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">"Drift" is the umbrella term for <strong>the world the model sees in production no longer matching the world it was trained on</strong>. It's not a single failure mode &mdash; it's several distinct ways the training snapshot can go stale, each with a different cause and a different detection signal. Understanding <em>which kind</em> is happening is what tells you whether the fix is "retrain," "relabel," or "fix the data pipeline."</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.1 <span class="step-title">&mdash; The four flavors of drift, with dispute-classifier examples</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Drift type</th><th>What actually changes</th><th>Example in this system</th><th>How it shows up</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Data (covariate) drift</strong></td>
+                <td>The distribution of <em>inputs</em> shifts, but the true relationship between wording and dispute reason hasn't changed.</td>
+                <td>A new in-app chatbot dispute flow replaces long call-center narratives with short template phrases ("Item not received. Want refund.") &mdash; very different vocabulary and sentence length from the training data.</td>
+                <td>Live disputes increasingly contain words the <code>TfidfVectorizer</code> vocabulary has never seen (out-of-vocabulary terms); average description length and structure change abruptly, often traceable to a specific release date.</td>
+              </tr>
+              <tr>
+                <td><strong>Concept drift</strong></td>
+                <td>The same input pattern now maps to a <em>different</em> correct label &mdash; the underlying rule the model is trying to learn has changed.</td>
+                <td>Dispute operations, following a card-network rule change, redefines how "free trial converted to a paid subscription" disputes are routed &mdash; previously labeled Cancelled Recurring Charge, now handled as Not as Described.</td>
+                <td>Once true labels catch up, <strong>live F1 drops even though the input vocabulary looks unchanged</strong> &mdash; the model is confidently applying a rule that's no longer correct.</td>
+              </tr>
+              <tr>
+                <td><strong>Label (prior) drift</strong></td>
+                <td>The overall <em>frequency</em> of each dispute reason shifts, even though the wording-to-label relationship is stable.</td>
+                <td>A major airline and two large online retailers fail in the same quarter, and the post-holiday returns season peaks at the same time. Merchandise/Service Not Received jumps from 12% of disputes to 40%.</td>
+                <td>The predicted-class distribution in the inference table diverges sharply from the training label distribution &mdash; the model still gets individual predictions right, but was never tuned (or resourced) for this new mix.</td>
+              </tr>
+              <tr>
+                <td><strong>Upstream / schema drift</strong></td>
+                <td>A change in the data pipeline itself alters what the model receives &mdash; unrelated to any real-world event.</td>
+                <td>A vendor change to the dispute intake system starts truncating <code>dispute_description</code> at 200 characters, where it was previously unlimited.</td>
+                <td>Average input length, null rates, or encoding changes abruptly on a specific deployment date &mdash; correlates with a system release, not a season or event.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.2 <span class="step-title">&mdash; If the business already plans for peak dispute seasons, is label drift still an issue?</span></div>
+      <div class="step-body">
+        <p><strong>Short answer: it becomes a smaller problem, but not a solved one &mdash; it shifts from "will this hurt us" to "does reality match what we assumed."</strong> Most card issuers already plan for dispute peaks. Chargeback and fraud-loss reserves are budgeted for the post-holiday surge in January and February. Dispute-operations staffing is forecast by month. Card-network chargeback time limits are known in advance. Large merchant-failure events (an airline or retailer collapse) have a pre-agreed response playbook: bulk case creation, merchant-acquirer coordination and cardholder communications. If a Not-Received-heavy quarter was explicitly anticipated at that level, several of the original risks in this section are already priced in, not a surprise.</p>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-3">
+            <thead><tr><th></th><th>What good peak-season planning already covers</th><th>What it typically still doesn't cover</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Timing &amp; granularity</strong></td>
+                <td>The seasonal forecast says a surge is <em>expected</em> and roughly how large, in aggregate, across the whole card portfolio.</td>
+                <td>It doesn't say <em>which week</em> a merchant-failure spike starts, <em>which card product</em> or dispute-reason split it lands in, or how fast it ramps &mdash; the operational detail staffing and merchant-acquirer outreach actually need.</td>
+              </tr>
+              <tr>
+                <td><strong>Reserves &amp; budgets</strong></td>
+                <td>Aggregate chargeback and fraud-loss dollars for a "heavy season" scenario are reserved in advance.</td>
+                <td>The reserve covers the <em>dollars</em>; it doesn't automatically retune dispute-level automation, analyst headcount, or provisional-credit and fraud-review rules the day the disputes actually arrive.</td>
+              </tr>
+              <tr>
+                <td><strong>Composition assumption</strong></td>
+                <td>The forecast assumes a typical profile for "a heavy season" (e.g. returns-driven, a certain Not-Received-to-Not-as-Described ratio).</td>
+                <td>If <em>this</em> season's mix deviates from that profile &mdash; e.g. a fraud-driven spike from a large data breach instead of a returns-driven one &mdash; that's a fresh surprise even to an issuer that "planned for peaks."</td>
+              </tr>
+              <tr>
+                <td><strong>Reversion assumption</strong></td>
+                <td>"Peak season" implicitly assumes the spike is temporary and the mix reverts afterward.</td>
+                <td>If it doesn't revert &mdash; e.g. a structural, year-over-year rise in subscription and Cancelled Recurring Charge disputes &mdash; treating every year as "just a peak" delays recognizing a permanent shift that should change long-run staffing and merchant policy, not just this season's response.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>This reframes label-drift monitoring's job. In an issuer with no peak planning at all, the predicted-class-distribution shift <em>is</em> the bad news. In an issuer that already plans for peaks, the same signal becomes something more useful: a <strong>real-time, granular trigger and validation check</strong> for a plan that already exists on paper.</p>
+        <ul class="checklist mb-3">
+          <li><strong>Faster, more precise playbook activation:</strong> dispute operations doesn't have to wait for a public merchant-bankruptcy announcement or a manual volume count &mdash; a sharp, sustained move in the predicted-class distribution for one merchant category is an earlier, more granular trigger to activate surge staffing and merchant-acquirer outreach.</li>
+          <li><strong>Validating the assumption, not just detecting a change:</strong> the useful question becomes "does this spike's size, speed, and dispute-reason composition match what our forecast assumed," not just "did the mix change." A spike that's larger, faster, or differently composed than the forecast is the genuinely new information &mdash; and the thing worth escalating.</li>
+          <li><strong>Distinguishing this season's bump from a permanent trend:</strong> tracking the predicted-class distribution over <em>multiple</em> years (not just within one season) is what separates "a known, bounded, reverting peak" from "the baseline is actually moving" &mdash; a distinction the annual reserve budget alone won't make for you, because both look identical in year one.</li>
+          <li><strong>The parts peak planning genuinely doesn't reach:</strong> dispute-level automation thresholds (e.g. automatic provisional credit below a dollar limit) and fraud-review sampling rates are usually tuned to normal-season base rates and rarely have a "surge mode" that retunes them automatically &mdash; these remain a real residual risk during a spike, even at a well-prepared issuer, and are worth an explicit surge-mode override.</li>
+          <li><strong>Retraining still isn't the fix:</strong> the wording-to-label relationship hasn't changed, so a new champion model won't change much here either way &mdash; anticipated or not, this is an operations/finance response, which is why the predicted-class distribution deserves monitoring and alerting in its own right (Section 12), separate from accuracy/F1, regardless of how well the business thinks it has this covered.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.3 <span class="step-title">&mdash; What causes all four</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>The external world changes:</strong> fraud schemes, merchant behavior, payment methods (mobile wallets, buy-now-pay-later, subscriptions) and consumer shopping habits evolve independently of the model &mdash; a training set is always a snapshot of a moment that has already passed.</li>
+          <li><strong>The business changes the rules underneath the model:</strong> new card-network dispute rules, new dispute-handling policies, or a new dispute-reason taxonomy change what "correct" means without changing a single line of model code.</li>
+          <li><strong>The cardholder population shifts:</strong> a new co-branded travel card, a small-business card launch, or a new market brings dispute phrasing and dispute-reason mixes the training data never represented.</li>
+          <li><strong>Upstream systems change independently of the model team:</strong> a new intake vendor, a UI redesign that shortens the free-text field, or a change in how call-center transcripts are formatted can shift the input distribution with zero connection to the real-world disputes themselves &mdash; and is the easiest kind to mistake for a "the model got worse" problem when it's actually a data-pipeline problem.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.4 <span class="step-title">&mdash; A worked example, full circle back to Section 5.4</span></div>
+      <div class="step-body">
+        <p>After the issuer launches mobile-wallet provisioning, live fraud disputes start mentioning &ldquo;wallet added&rdquo;, &ldquo;one-time passcode&rdquo; and &ldquo;token&rdquo; &mdash; vocabulary that barely existed when the champion was trained. Because the champion's <code>TfidfVectorizer</code> was fit with a fixed <code>max_features</code>/<code>min_df</code> vocabulary (Section 5.2), these new terms are simply invisible to it &mdash; they get dropped as out-of-vocabulary, diluting the signal the model has to work with. The practical effect: genuine Card-Not-Present fraud disputes start drifting toward <strong>"Other"</strong> or getting confused with Lost/Stolen Card, not because the model's logic is wrong, but because its vocabulary is frozen at training time while real-world dispute language keeps moving. This is precisely the kind of shift the <strong>inference-table monitoring</strong> in Section 12 is meant to catch, and exactly what should <strong>trigger an out-of-cycle champion/challenger run</strong> (Section 10.3) rather than waiting for the next quarterly schedule.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 15. COMPARISON -->
+  <section id="comparison" class="mb-5">
+    <h2 class="section-title">15. Champion vs. Challenger &mdash; Quick Reference</h2>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-green); color:#fff;">Champion</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Definition:</strong> the model version currently serving production predictions</p>
+            <p class="mb-1"><strong>Registry pointer:</strong> alias <code>@champion</code></p>
+            <p class="mb-1"><strong>Changes when:</strong> a challenger beats it by &ge; the promotion margin, after all guardrails pass</p>
+            <p class="mb-0"><strong>Rollback:</strong> re-point the alias to the previous version &mdash; no redeploy</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-purple); color:#fff;">Challenger</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Definition:</strong> the best of the 10 newly trained candidates this cycle</p>
+            <p class="mb-1"><strong>Registry pointer:</strong> alias <code>@challenger</code> (always set, regardless of outcome)</p>
+            <p class="mb-1"><strong>Evaluated on:</strong> the exact same held-out split as the champion, same metric (F1)</p>
+            <p class="mb-0"><strong>Outcome:</strong> promoted to <code>@champion</code>, or held for reference until the next cycle</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 16. CHECKLIST -->
+  <section id="checklist" class="mb-5">
+    <h2 class="section-title">16. End-to-End Checklist</h2>
+
+    <div class="step-box">
+      <div class="step-bar">16.1 <span class="step-title">&mdash; Before calling this automated</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Fixed, stratified train/val/test split persisted as governed Delta tables &mdash; every challenger trains and is scored on the identical data.</li>
+          <li>10 challenger configurations defined explicitly (or generated via Hyperopt/SparkTrials), each logged as its own MLflow run under one experiment.</li>
+          <li>Weighted F1 logged as the decision metric; macro F1 and a per-class report logged as guardrail context.</li>
+          <li>Best-challenger selection and champion comparison implemented with a required promotion margin, not a bare <code>&gt;</code> comparison.</li>
+          <li>Model registered in the Unity Catalog Model Registry every cycle; <code>@champion</code>/<code>@challenger</code> aliases used instead of manual version tracking.</li>
+          <li>Whole cycle defined as a Databricks Job/Workflow (ideally via an Asset Bundle) with a schedule and/or a data-arrival or drift-based trigger.</li>
+          <li>Final held-out test check, shadow/canary step, and a human sign-off gate in place before a promotion reaches 100% of production traffic.</li>
+          <li>Promotion/hold decisions, metrics, and approvals written to an auditable Delta table.</li>
+          <li>Inference-table monitoring wired up so live F1 (once labels catch up) is compared back against the offline number that justified the promotion.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    MLOps Playbook &mdash; automating champion/challenger evaluation for a scikit-learn credit-card dispute reason classifier on Databricks and MLflow. Cluster sizes, cron schedules, and promotion margins are illustrative &mdash; tune them to your data volume, SLAs, and risk tolerance.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

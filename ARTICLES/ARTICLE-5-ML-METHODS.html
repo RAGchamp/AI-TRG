@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheat Sheet: Leading Machine Learning Methods</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --azure:#0078d4;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, #04264d 0%, #0d6efd 55%, #0078d4 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem; flex-wrap:wrap;
+    padding-bottom:.4rem; border-bottom:3px solid var(--azure);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--azure); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+
+  .checklist{ list-style:none; padding-left:0; }
+  .checklist li{ padding:.15rem 0 .15rem 1.7rem; position:relative; }
+  .checklist li::before{
+    content:"\2610"; position:absolute; left:0; top:0;
+    font-size:1.1rem; color:var(--azure); line-height:1.4;
+  }
+
+  main pre{ border-radius:.5rem; margin:0 0 1rem; overflow-x:auto; box-shadow:0 .15rem .5rem rgba(0,0,0,.18); }
+  main pre code.hljs{ padding:1rem 1.25rem; border-radius:.5rem; font-size:.82rem; line-height:1.55; font-family:'Fira Code',Consolas,Monaco,monospace; }
+  .diagram-pre{ background:#04264d; color:#e6edf3; border-radius:.5rem; padding:1.1rem 1.25rem; overflow-x:auto; font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.8rem; line-height:1.5; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .lib-table{ font-size:.85rem; }
+  .lib-table td, .lib-table th{ vertical-align:top; }
+  .lib-table td:first-child{ white-space:nowrap; }
+
+  .fmt-badge{
+    display:inline-block; font-family:'Fira Code',Consolas,Monaco,monospace;
+    font-size:.95rem; font-weight:700; padding:.2rem .55rem; border-radius:.35rem;
+    background:var(--nav-blue); color:var(--nav-yellow); margin-right:.5rem;
+  }
+  .risk-badge{ font-size:.72rem; font-weight:700; padding:.25rem .55rem; border-radius:1rem; letter-spacing:.03em; }
+  .risk-high{ background:#f8d7da; color:#842029; }
+  .risk-med{ background:#fff3cd; color:#664d03; }
+  .risk-low{ background:#d1e7dd; color:#0f5132; }
+
+  /* Library tabs (sklearn / Keras / PyTorch side by side) */
+  .lib-tabs{ border-bottom:2px solid var(--nav-blue); margin-bottom:0; }
+  .lib-tabs .nav-link{ color:var(--nav-blue); font-weight:600; font-size:.88rem; border:none; border-radius:.4rem .4rem 0 0; }
+  .lib-tabs .nav-link:hover{ background:#dde6f3; }
+  .lib-tabs .nav-link.active{ background:var(--nav-blue); color:var(--nav-yellow); }
+  .lib-tab-content{ padding-top:.75rem; }
+
+  .meta-row{ display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
+  .meta-pill{ font-size:.75rem; font-weight:600; padding:.25rem .65rem; border-radius:1rem; background:#e7eefa; color:#084298; }
+  .meta-pill.fam{ background:#04264d; color:var(--nav-yellow); }
+
+  .matrix td, .matrix th{ text-align:center; vertical-align:middle; }
+  .matrix td:first-child, .matrix th:first-child{ text-align:left; }
+  .yes{ color:#198754; font-weight:700; }
+  .part{ color:#997404; font-weight:700; }
+  .no{ color:#adb5bd; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">MLOps PLAYBOOK</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">MLOps Cheat Sheet &middot; <code style="background:rgba(0,0,0,.15);">ML Methods</code></span>
+        <h1 class="display-6 fw-bold">Leading Machine Learning Methods &mdash; Cheat Sheet</h1>
+        <p class="lead mb-0">A model file is only as good as the <strong>method</strong> that produced it. This guide walks through the algorithms that do most of the real-world work &mdash; from linear models and <strong>Random Forest</strong> to <strong>XGBoost</strong>, LightGBM, SVMs, clustering, and deep neural networks &mdash; explaining <em>how each one learns</em>, <em>when to reach for it</em>, and <em>exactly how to use it</em> in <code>scikit-learn</code>, <code>XGBoost</code>, <code>Keras</code>, <code>TensorFlow</code>, and <code>PyTorch</code>.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue &mdash; how it works / the mechanism</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green &mdash; the takeaway / do this</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red &mdash; the constraint / risk</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow &mdash; context &amp; numbers</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-purple);"></span>Purple &mdash; what's inside / the parts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#picture">The ML Landscape in One Picture</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#libs">The Libraries &mdash; Three Ways to Train a Model</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#linear">Linear &amp; Logistic Regression</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#tree">Decision Trees</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#rf">Random Forest</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#xgb">Gradient Boosting &amp; XGBoost</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#lgbm">LightGBM &amp; CatBoost</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#svm">Support Vector Machines</a></div>
+            <div class="toc-item"><span class="toc-num">8</span><a href="#knn">k-Nearest Neighbors</a></div>
+            <div class="toc-item"><span class="toc-num">9</span><a href="#nb">Naive Bayes</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">10</span><a href="#cluster">Clustering &mdash; K-Means &amp; DBSCAN</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#pca">Dimensionality Reduction &mdash; PCA</a></div>
+            <div class="toc-item"><span class="toc-num">12</span><a href="#mlp">Neural Networks (MLP)</a></div>
+            <div class="toc-item"><span class="toc-num">13</span><a href="#cnn">Convolutional Neural Networks</a></div>
+            <div class="toc-item"><span class="toc-num">14</span><a href="#rnn">RNNs &amp; LSTMs</a></div>
+            <div class="toc-item"><span class="toc-num">15</span><a href="#transformer">Transformers</a></div>
+            <div class="toc-item"><span class="toc-num">16</span><a href="#tuning">Evaluation &amp; Hyperparameter Tuning</a></div>
+            <div class="toc-item"><span class="toc-num">17</span><a href="#matrix">Library Support Matrix</a></div>
+            <div class="toc-item"><span class="toc-num">18</span><a href="#decide">Decision Guide &mdash; Which Method to Pick</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. PICTURE -->
+  <section id="picture" class="mb-5">
+    <h2 class="section-title">0. The ML Landscape in One Picture</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Every method in this guide answers the same question &mdash; <strong>given examples, learn a function that generalizes to new data</strong> &mdash; but they make very different assumptions about what that function looks like. Linear models assume a straight line (or plane). Trees assume the answer can be found by asking yes/no questions. Neural networks assume nothing much and learn the shape from huge amounts of data. Picking a method is mostly picking the <em>right assumption for your data</em>.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">                              MACHINE LEARNING
+                                     │
+        ┌────────────────────────────┼─────────────────────────────┐
+        │                            │                             │
+   SUPERVISED                  UNSUPERVISED                  DEEP LEARNING
+  (labelled y)                 (no labels)              (neural nets, any task)
+        │                            │                             │
+  ┌─────┴──────┐              ┌──────┴───────┐          ┌──────────┼──────────┐
+  │            │              │              │          │          │          │
+Regression  Classification  Clustering   Dim. reduction  MLP       CNN     RNN / LSTM
+  │            │              │              │        (tabular)  (images)  (sequences)
+  │            │           K-Means          PCA                       │
+  │            │           DBSCAN         t-SNE/UMAP             Transformers
+  │            │                                              (text, vision, LLMs)
+  └─────┬──────┘
+        │
+  ┌─────┴───────────────┬──────────────────────┬──────────────────┐
+  │                     │                      │                  │
+LINEAR              TREE ENSEMBLES          KERNEL / DISTANCE    PROBABILISTIC
+Linear/Logistic     Decision Tree           SVM                  Naive Bayes
+Ridge / Lasso       Random Forest (bagging) k-NN
+                    XGBoost / LightGBM /
+                    CatBoost (boosting)
+
+   Tabular data  ──►  tree ensembles usually win   (XGBoost, LightGBM, RF)
+   Images/audio  ──►  CNNs / vision transformers   (Keras, PyTorch)
+   Text          ──►  transformers                 (Hugging Face on PyTorch/TF)</pre>
+
+    <div class="card accent-green shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Rule of thumb:</strong> for rows-and-columns (tabular) data, start with a linear baseline, then try a gradient-boosted tree (XGBoost / LightGBM). Reach for deep learning when the data is <em>unstructured</em> &mdash; images, audio, free text &mdash; or when you have millions of examples.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. LIBRARIES -->
+  <section id="libs" class="mb-5">
+    <h2 class="section-title">1. The Libraries &mdash; Three Ways to Train a Model</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Almost every Python ML library follows one of three API styles. Once you recognize the style, any new library feels familiar: <strong>scikit-learn's estimator API</strong> (<code>fit</code> / <code>predict</code>), <strong>Keras's compile-and-fit API</strong> (declare layers, compile with a loss + optimizer, call <code>fit</code>), and <strong>PyTorch's explicit training loop</strong> (you write the forward pass, loss, backward pass, and optimizer step yourself).</p>
+      </div>
+    </div>
+
+    <div class="table-responsive mb-4">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>Library</th><th>Best at</th><th>API style</th><th>Install</th></tr></thead>
+        <tbody>
+          <tr><td><strong>scikit-learn</strong></td><td>Classical ML on tabular data: linear models, trees, RF, SVM, k-NN, clustering, PCA, pipelines, metrics, CV</td><td>Estimator: <code>fit</code> / <code>predict</code> / <code>transform</code></td><td><code>pip install scikit-learn</code></td></tr>
+          <tr><td><strong>XGBoost</strong></td><td>Gradient-boosted trees; Kaggle / production tabular workhorse; GPU support</td><td>scikit-learn wrapper <em>or</em> native <code>xgb.train</code></td><td><code>pip install xgboost</code></td></tr>
+          <tr><td><strong>LightGBM</strong></td><td>Very fast boosting on large datasets</td><td>scikit-learn wrapper or native</td><td><code>pip install lightgbm</code></td></tr>
+          <tr><td><strong>CatBoost</strong></td><td>Boosting with native categorical-feature handling</td><td>scikit-learn-like</td><td><code>pip install catboost</code></td></tr>
+          <tr><td><strong>Keras</strong></td><td>High-level deep learning; Keras 3 runs on TensorFlow, JAX, <em>or</em> PyTorch backends</td><td><code>compile</code> + <code>fit</code></td><td><code>pip install keras</code></td></tr>
+          <tr><td><strong>TensorFlow</strong></td><td>Deep learning at production scale, TF Serving, TFLite (mobile), TF Decision Forests</td><td>Keras API or low-level <code>tf.GradientTape</code></td><td><code>pip install tensorflow</code></td></tr>
+          <tr><td><strong>PyTorch</strong></td><td>Research + production deep learning; dominant for LLMs and Hugging Face</td><td>Explicit training loop</td><td><code>pip install torch torchvision</code></td></tr>
+          <tr><td><strong>Hugging Face Transformers</strong></td><td>Pretrained transformers (BERT, Llama, ViT&hellip;) on PyTorch/TF/JAX</td><td><code>pipeline()</code> or <code>Trainer</code></td><td><code>pip install transformers</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="nav nav-tabs lib-tabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#api-sk" type="button" role="tab">scikit-learn</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#api-keras" type="button" role="tab">Keras / TensorFlow</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#api-torch" type="button" role="tab">PyTorch</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="api-sk" role="tabpanel">
+<pre><code class="language-python"># The estimator API: every model has the same three verbs
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+model = RandomForestClassifier()      # 1. construct with hyperparameters
+model.fit(X_train, y_train)           # 2. learn from data
+y_pred = model.predict(X_test)        # 3. predict
+print(model.score(X_test, y_test))    # accuracy (classification) / R^2 (regression)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="api-keras" role="tabpanel">
+<pre><code class="language-python"># Declare layers -> compile -> fit
+import keras
+from keras import layers
+
+model = keras.Sequential([
+    keras.Input(shape=(n_features,)),
+    layers.Dense(64, activation="relu"),
+    layers.Dense(1, activation="sigmoid"),
+])
+model.compile(optimizer="adam", loss="binary_crossentropy", metrics=["accuracy"])
+model.fit(X_train, y_train, epochs=20, batch_size=32, validation_split=0.1)
+y_prob = model.predict(X_test)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="api-torch" role="tabpanel">
+<pre><code class="language-python"># You own the loop: forward -> loss -> backward -> step
+import torch
+from torch import nn
+
+model = nn.Sequential(nn.Linear(n_features, 64), nn.ReLU(), nn.Linear(64, 1))
+loss_fn = nn.BCEWithLogitsLoss()
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+for epoch in range(20):
+    for xb, yb in train_loader:
+        opt.zero_grad()
+        logits = model(xb).squeeze(1)
+        loss = loss_fn(logits, yb.float())
+        loss.backward()
+        opt.step()
+</code></pre>
+      </div>
+    </div>
+
+    <div class="card accent-yellow shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Why the difference matters for MLOps:</strong> scikit-learn and Keras hide the training loop, so they're quick to write and easy to standardize. PyTorch exposes it, which is more code but gives full control (custom losses, mixed precision, distributed training) &mdash; which is why most cutting-edge research and LLM work lives there.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. LINEAR -->
+  <section id="linear" class="mb-5">
+    <h2 class="section-title">2. <span class="fmt-badge">Linear / Logistic</span> Regression</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Linear model</span><span class="meta-pill">Regression &amp; classification</span><span class="meta-pill">Tabular</span><span class="meta-pill">Highly interpretable</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2"><strong>Linear regression</strong> predicts a number as a weighted sum of the inputs: <code>ŷ = w₁x₁ + w₂x₂ + … + b</code>. Training finds the weights that minimize the squared error. <strong>Logistic regression</strong> is the classification version: it passes that same weighted sum through a <em>sigmoid</em> to squash it into a probability between 0 and 1.</p>
+        <p class="mb-0"><strong>Ridge</strong> (L2) and <strong>Lasso</strong> (L1) add a penalty on large weights to prevent overfitting; Lasso can shrink useless features to exactly zero, doing feature selection for free.</p>
+      </div>
+    </div>
+
+    <ul class="nav nav-tabs lib-tabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#lin-sk" type="button" role="tab">scikit-learn</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#lin-keras" type="button" role="tab">Keras</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#lin-torch" type="button" role="tab">PyTorch</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="lin-sk" role="tabpanel">
+<pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression, Ridge, LogisticRegression
+
+# Regression
+reg = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
+reg.fit(X_train, y_train)
+
+# Classification
+clf = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+clf.fit(X_train, y_train)
+proba = clf.predict_proba(X_test)[:, 1]        # probability of class 1
+
+# Interpretability: one coefficient per feature
+coefs = clf.named_steps["logisticregression"].coef_
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="lin-keras" role="tabpanel">
+<pre><code class="language-python"># Logistic regression = a single Dense unit with a sigmoid
+import keras
+from keras import layers
+
+model = keras.Sequential([
+    keras.Input(shape=(n_features,)),
+    layers.Dense(1, activation="sigmoid",
+                 kernel_regularizer=keras.regularizers.l2(1e-4)),  # ~ Ridge penalty
+])
+model.compile(optimizer="adam", loss="binary_crossentropy", metrics=["auc"])
+model.fit(X_train, y_train, epochs=50, batch_size=256)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="lin-torch" role="tabpanel">
+<pre><code class="language-python">import torch
+from torch import nn
+
+model = nn.Linear(n_features, 1)                 # w·x + b
+loss_fn = nn.BCEWithLogitsLoss()                 # sigmoid + log-loss, numerically stable
+opt = torch.optim.SGD(model.parameters(), lr=0.1, weight_decay=1e-4)  # L2
+
+for epoch in range(100):
+    opt.zero_grad()
+    loss = loss_fn(model(X_t).squeeze(1), y_t)
+    loss.backward()
+    opt.step()
+
+probs = torch.sigmoid(model(X_test_t)).squeeze(1)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div class="card h-100 accent-green shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Strengths</h6>
+          <ul class="mb-0 small">
+            <li>Fast to train and serve; tiny model (one weight per feature).</li>
+            <li>Coefficients are directly explainable &mdash; loved by regulators (credit scoring, lending decisions).</li>
+            <li>The essential <strong>baseline</strong>: if a fancy model can't beat it, something's wrong.</li>
+          </ul>
+        </div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100 accent-red shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Weaknesses</h6>
+          <ul class="mb-0 small">
+            <li>Can't capture non-linear effects or interactions unless you engineer them.</li>
+            <li>Sensitive to feature scale (always scale) and outliers.</li>
+            <li>Correlated features make coefficients unstable.</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-3"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. DECISION TREE -->
+  <section id="tree" class="mb-5">
+    <h2 class="section-title">3. <span class="fmt-badge">Decision Tree</span> CART</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Tree</span><span class="meta-pill">Regression &amp; classification</span><span class="meta-pill">Tabular</span><span class="meta-pill">Building block of RF &amp; XGBoost</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">A decision tree learns a flowchart of yes/no questions. At each node it tries every feature and threshold and picks the split that makes the child groups <strong>most pure</strong> (lowest Gini impurity or entropy for classification, lowest variance for regression). It keeps splitting until a stopping rule (max depth, min samples per leaf) is hit. On its own a deep tree <strong>memorizes</strong> the training data &mdash; which is exactly the weakness Random Forest and boosting were invented to fix.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">                    [ income &gt; 50k ? ]
+                     /              \
+                  yes                no
+                  /                    \
+       [ debt_ratio &gt; 0.4 ? ]     [ age &gt; 30 ? ]
+         /          \               /        \
+     REJECT       APPROVE       APPROVE     REJECT     &lt;- leaves hold the prediction</pre>
+
+    <div class="step-box mt-3">
+      <div class="step-bar">3.1 <span class="step-title">&mdash; scikit-learn</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.tree import DecisionTreeClassifier, export_text
+
+tree = DecisionTreeClassifier(max_depth=4, min_samples_leaf=20, random_state=42)
+tree.fit(X_train, y_train)
+
+print(export_text(tree, feature_names=list(X_train.columns)))   # human-readable rules
+print(tree.feature_importances_)
+</code></pre>
+        <ul class="checklist mb-0">
+          <li><strong>No scaling needed</strong> &mdash; splits are thresholds, so units don't matter.</li>
+          <li>Always cap <code>max_depth</code> / <code>min_samples_leaf</code>; an unconstrained tree overfits badly.</li>
+          <li>Keras / PyTorch have no native decision tree &mdash; use scikit-learn, or TensorFlow Decision Forests (&sect;4).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. RANDOM FOREST -->
+  <section id="rf" class="mb-5">
+    <h2 class="section-title">4. <span class="fmt-badge">Random Forest</span> Bagged Trees</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Tree ensemble &middot; bagging</span><span class="meta-pill">Regression &amp; classification</span><span class="meta-pill">Tabular</span><span class="meta-pill">Great default</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2">Random Forest trains <strong>hundreds of deep decision trees in parallel</strong>, each on a different random sample of the rows (a <em>bootstrap</em> sample) and considering only a random subset of features at each split. Every tree overfits in its own different way; <strong>averaging their votes cancels the noise out</strong>. This is called <em>bagging</em> (bootstrap aggregating).</p>
+        <p class="mb-0">Because each tree is independent, training parallelizes perfectly across CPU cores, and the rows each tree <em>didn't</em> see give you a free validation score (the <strong>out-of-bag</strong> score).</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">   Training data
+        │
+        ├── bootstrap sample 1 ──► Tree 1 ──► "cat"
+        ├── bootstrap sample 2 ──► Tree 2 ──► "dog"      majority vote
+        ├── bootstrap sample 3 ──► Tree 3 ──► "cat"   ───────────────►  "cat"
+        │        ...                 ...                (or mean, for regression)
+        └── bootstrap sample N ──► Tree N ──► "cat"
+            (each split also sees only a random subset of features)</pre>
+
+    <ul class="nav nav-tabs lib-tabs mt-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#rf-sk" type="button" role="tab">scikit-learn</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#rf-tf" type="button" role="tab">TensorFlow Decision Forests</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#rf-torch" type="button" role="tab">PyTorch (via Hummingbird)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#rf-xgb" type="button" role="tab">XGBoost (RF mode)</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="rf-sk" role="tabpanel">
+<pre><code class="language-python">from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
+
+rf = RandomForestClassifier(
+    n_estimators=500,        # number of trees - more is better, then plateaus
+    max_features="sqrt",     # features considered per split (the "random" part)
+    min_samples_leaf=2,
+    oob_score=True,          # free validation estimate
+    n_jobs=-1,               # use all CPU cores
+    random_state=42,
+)
+rf.fit(X_train, y_train)
+print("OOB accuracy:", rf.oob_score_)
+
+# More reliable than rf.feature_importances_ (which favours high-cardinality features)
+imp = permutation_importance(rf, X_test, y_test, n_repeats=10, n_jobs=-1)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="rf-tf" role="tabpanel">
+<pre><code class="language-python"># TF-DF trains Random Forests / GBTs as Keras models -> exportable as SavedModel
+import tensorflow_decision_forests as tfdf
+
+train_ds = tfdf.keras.pd_dataframe_to_tf_dataset(train_df, label="label")
+test_ds  = tfdf.keras.pd_dataframe_to_tf_dataset(test_df,  label="label")
+
+model = tfdf.keras.RandomForestModel(num_trees=500)
+model.fit(train_ds)                     # categorical columns handled natively
+model.compile(metrics=["accuracy"])
+print(model.evaluate(test_ds, return_dict=True))
+model.save("rf_savedmodel")             # servable by TensorFlow Serving
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="rf-torch" role="tabpanel">
+<pre><code class="language-python"># PyTorch has no tree learner. Train in scikit-learn, then compile the
+# fitted forest into tensor operations to run on GPU / inside a torch stack.
+from hummingbird.ml import convert
+
+torch_rf = convert(rf, "pytorch")       # rf = fitted sklearn RandomForestClassifier
+torch_rf.to("cuda")
+preds = torch_rf.predict(X_test)        # same API, now executed as tensor ops
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="rf-xgb" role="tabpanel">
+<pre><code class="language-python"># XGBoost can grow a random forest too - handy for GPU training on big data
+from xgboost import XGBRFClassifier
+
+xrf = XGBRFClassifier(n_estimators=500, subsample=0.8, colsample_bynode=0.8,
+                      max_depth=12, device="cuda")
+xrf.fit(X_train, y_train)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div class="card h-100 accent-green shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Strengths</h6>
+          <ul class="mb-0 small">
+            <li>Excellent accuracy with <strong>almost no tuning</strong> &mdash; the best "first real model".</li>
+            <li>Robust to outliers, no scaling needed, handles non-linearity and interactions.</li>
+            <li>Hard to overfit by adding trees; parallel training.</li>
+          </ul>
+        </div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100 accent-red shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Weaknesses</h6>
+          <ul class="mb-0 small">
+            <li>Model files get <strong>large</strong> (hundreds of deep trees) and inference slower than boosting.</li>
+            <li>Usually a notch less accurate than well-tuned gradient boosting.</li>
+            <li>Can't extrapolate beyond the range of training targets (regression).</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-3"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. XGBOOST -->
+  <section id="xgb" class="mb-5">
+    <h2 class="section-title">5. <span class="fmt-badge">XGBoost</span> Gradient Boosting</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Tree ensemble &middot; boosting</span><span class="meta-pill">Regression, classification, ranking</span><span class="meta-pill">Tabular</span><span class="meta-pill">State of the art on tabular</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2">Where Random Forest builds trees <em>independently</em> and averages them, <strong>gradient boosting builds shallow trees one after another, each one trained to fix the errors of the ensemble so far</strong>. Tree 1 makes a rough prediction; tree 2 is fitted to the residuals (technically, the gradient of the loss); tree 3 fixes what's left, and so on. Each tree's contribution is shrunk by a <em>learning rate</em> so no single tree dominates.</p>
+        <p class="mb-0"><strong>XGBoost</strong> (eXtreme Gradient Boosting) is the implementation that made this famous: it adds regularization on tree complexity, clever handling of missing values, histogram-based split finding, and multi-core / GPU training. For structured, tabular data it still wins most benchmarks and competitions against deep learning.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">  prediction = base  +  η·Tree₁(x)  +  η·Tree₂(x)  +  η·Tree₃(x)  + ... +  η·Treeₙ(x)
+                          │              │              │
+                   fits the error  fits what's left  fits what's left ...
+                   of "base"       after Tree₁       after Tree₁+Tree₂
+
+  η = learning_rate (e.g. 0.05)   n = n_estimators (stop early when validation stops improving)</pre>
+
+    <ul class="nav nav-tabs lib-tabs mt-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#xgb-sk" type="button" role="tab">XGBoost (sklearn API)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#xgb-native" type="button" role="tab">XGBoost (native API)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#xgb-skhgb" type="button" role="tab">scikit-learn HistGradientBoosting</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#xgb-tf" type="button" role="tab">TensorFlow Decision Forests</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="xgb-sk" role="tabpanel">
+<pre><code class="language-python">import xgboost as xgb
+
+model = xgb.XGBClassifier(
+    n_estimators=2000,            # upper bound; early stopping picks the real number
+    learning_rate=0.05,           # smaller = more trees, usually better
+    max_depth=6,                  # tree depth (3-10 typical)
+    subsample=0.8,                # row sampling per tree
+    colsample_bytree=0.8,         # feature sampling per tree
+    reg_lambda=1.0,               # L2 on leaf weights
+    tree_method="hist",
+    device="cuda",                # drop this line for CPU
+    eval_metric="auc",
+    early_stopping_rounds=50,
+)
+model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=100)
+
+print("best iteration:", model.best_iteration)
+proba = model.predict_proba(X_test)[:, 1]
+model.save_model("model.json")    # portable native format
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="xgb-native" role="tabpanel">
+<pre><code class="language-python">import xgboost as xgb
+
+dtrain = xgb.DMatrix(X_train, label=y_train)
+dval   = xgb.DMatrix(X_val,   label=y_val)
+
+params = {
+    "objective": "binary:logistic",
+    "eval_metric": "auc",
+    "eta": 0.05,
+    "max_depth": 6,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "tree_method": "hist",
+}
+booster = xgb.train(params, dtrain, num_boost_round=2000,
+                    evals=[(dtrain, "train"), (dval, "val")],
+                    early_stopping_rounds=50, verbose_eval=100)
+
+preds = booster.predict(xgb.DMatrix(X_test),
+                        iteration_range=(0, booster.best_iteration + 1))
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="xgb-skhgb" role="tabpanel">
+<pre><code class="language-python"># scikit-learn's own LightGBM-style booster: no extra dependency
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+hgb = HistGradientBoostingClassifier(
+    max_iter=1000, learning_rate=0.05, max_leaf_nodes=31,
+    early_stopping=True, validation_fraction=0.1, n_iter_no_change=50,
+    categorical_features="from_dtype",   # pandas 'category' columns handled natively
+)
+hgb.fit(X_train, y_train)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="xgb-tf" role="tabpanel">
+<pre><code class="language-python">import tensorflow_decision_forests as tfdf
+
+gbt = tfdf.keras.GradientBoostedTreesModel(num_trees=1000, shrinkage=0.05, max_depth=6)
+gbt.fit(train_ds)            # validation split + early stopping built in
+gbt.save("gbt_savedmodel")
+</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box mt-3">
+      <div class="step-bar">5.1 <span class="step-title">&mdash; Tuning order that actually works</span></div>
+      <div class="step-body">
+        <ol class="mb-0">
+          <li>Fix <code>learning_rate=0.05</code>–<code>0.1</code>, large <code>n_estimators</code>, <strong>early stopping on a validation set</strong>.</li>
+          <li>Tune tree shape: <code>max_depth</code> (3–10) and <code>min_child_weight</code>.</li>
+          <li>Tune randomness: <code>subsample</code>, <code>colsample_bytree</code> (0.6–1.0).</li>
+          <li>Tune regularization: <code>reg_lambda</code>, <code>reg_alpha</code>, <code>gamma</code>.</li>
+          <li>Finally lower <code>learning_rate</code> (e.g. 0.01) and let early stopping add trees for a last bit of accuracy.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card h-100 accent-green shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Strengths</h6>
+          <ul class="mb-0 small">
+            <li>Usually the <strong>most accurate</strong> method on tabular data.</li>
+            <li>Handles missing values natively; supports custom objectives, ranking, GPU.</li>
+            <li>Compact, fast-to-serve models; SHAP explanations built in (<code>pred_contribs=True</code>).</li>
+          </ul>
+        </div></div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100 accent-red shadow-sm"><div class="card-body">
+          <h6 class="fw-bold">Weaknesses</h6>
+          <ul class="mb-0 small">
+            <li>More hyperparameters; <strong>can overfit</strong> without early stopping.</li>
+            <li>Sequential by nature &mdash; training is less parallel than Random Forest.</li>
+            <li>Not suited to raw images, audio, or text.</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-3"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. LIGHTGBM & CATBOOST -->
+  <section id="lgbm" class="mb-5">
+    <h2 class="section-title">6. <span class="fmt-badge">LightGBM</span><span class="fmt-badge">CatBoost</span> The Other Boosters</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Same idea as XGBoost &mdash; sequential trees fitting the residual error &mdash; with different engineering trade-offs. <strong>LightGBM</strong> (Microsoft) grows trees <em>leaf-wise</em> instead of level-wise and uses aggressive histogram binning, making it the fastest on very large datasets. <strong>CatBoost</strong> (Yandex) uses <em>symmetric</em> trees and a special ordered target encoding, so it handles <strong>categorical features natively</strong> and tends to be the best out-of-the-box with little tuning.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="step-box h-100">
+          <div class="step-bar">6.1 <span class="step-title">&mdash; LightGBM</span></div>
+          <div class="step-body">
+<pre><code class="language-python">import lightgbm as lgb
+
+model = lgb.LGBMClassifier(
+    n_estimators=5000,
+    learning_rate=0.05,
+    num_leaves=63,          # main complexity knob
+    min_child_samples=20,
+    subsample=0.8, subsample_freq=1,
+    colsample_bytree=0.8,
+)
+model.fit(
+    X_train, y_train,
+    eval_set=[(X_val, y_val)],
+    callbacks=[lgb.early_stopping(100), lgb.log_evaluation(200)],
+)
+</code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="step-box h-100">
+          <div class="step-bar">6.2 <span class="step-title">&mdash; CatBoost</span></div>
+          <div class="step-body">
+<pre><code class="language-python">from catboost import CatBoostClassifier
+
+cat_cols = ["city", "device", "plan_type"]   # raw strings, no encoding needed
+
+model = CatBoostClassifier(
+    iterations=5000,
+    learning_rate=0.05,
+    depth=6,
+    eval_metric="AUC",
+    cat_features=cat_cols,
+    verbose=200,
+)
+model.fit(X_train, y_train,
+          eval_set=(X_val, y_val),
+          early_stopping_rounds=100)
+</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive mt-3">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>Booster</th><th>Pick it when&hellip;</th><th>Watch out for</th></tr></thead>
+        <tbody>
+          <tr><td>XGBoost</td><td>You want the most mature, widely deployed option with great docs and GPU support</td><td>Categorical support is newer (<code>enable_categorical=True</code>)</td></tr>
+          <tr><td>LightGBM</td><td>Millions of rows, training speed matters, memory is tight</td><td>Leaf-wise growth overfits small datasets &mdash; limit <code>num_leaves</code></td></tr>
+          <tr><td>CatBoost</td><td>Many high-cardinality categorical columns; you want good defaults</td><td>Slower training on CPU; bigger install</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. SVM -->
+  <section id="svm" class="mb-5">
+    <h2 class="section-title">7. <span class="fmt-badge">SVM</span> Support Vector Machines</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Kernel method</span><span class="meta-pill">Classification &amp; regression (SVR)</span><span class="meta-pill">Small-to-medium data</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">An SVM finds the boundary that separates two classes with the <strong>widest possible margin</strong>. Only the points closest to the boundary &mdash; the <em>support vectors</em> &mdash; determine where it sits. The <strong>kernel trick</strong> (e.g. the RBF kernel) implicitly maps data into a higher-dimensional space where a straight boundary can separate classes that are curved and tangled in the original space. <code>C</code> controls how much misclassification is tolerated; <code>gamma</code> controls how wiggly the RBF boundary can be.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">7.1 <span class="step-title">&mdash; scikit-learn</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC, LinearSVC
+
+# Non-linear (RBF) - scaling is MANDATORY for SVMs
+svm = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=1.0, gamma="scale", probability=True))
+svm.fit(X_train, y_train)
+
+# Linear SVM - scales to large, sparse data such as TF-IDF text
+lin_svm = make_pipeline(StandardScaler(with_mean=False), LinearSVC(C=0.5))
+</code></pre>
+        <ul class="checklist mb-0">
+          <li>Kernel SVM training scales roughly <strong>O(n²)–O(n³)</strong> &mdash; fine at 10k rows, painful past ~100k.</li>
+          <li>Deep learning frameworks don't ship SVMs; a linear SVM is just <code>nn.Linear</code> + hinge loss (<code>nn.MultiMarginLoss</code>) if you need one in PyTorch.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. KNN -->
+  <section id="knn" class="mb-5">
+    <h2 class="section-title">8. <span class="fmt-badge">k-NN</span> k-Nearest Neighbors</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Distance-based</span><span class="meta-pill">Classification, regression, search</span><span class="meta-pill">"Lazy" learner</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">k-NN doesn't really "train" &mdash; it stores the training set. To predict, it finds the <strong>k closest training points</strong> (by Euclidean or cosine distance) and takes a majority vote (or average). It's simple and surprisingly strong when similar inputs really do have similar outputs. The same idea, scaled up with approximate search, is what powers <strong>vector databases and RAG retrieval</strong>.</p>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="step-box h-100">
+          <div class="step-bar">8.1 <span class="step-title">&mdash; scikit-learn</span></div>
+          <div class="step-body">
+<pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+
+knn = make_pipeline(
+    StandardScaler(),
+    KNeighborsClassifier(n_neighbors=15, weights="distance"),
+)
+knn.fit(X_train, y_train)
+</code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="step-box h-100">
+          <div class="step-bar">8.2 <span class="step-title">&mdash; At scale: FAISS (embedding search)</span></div>
+          <div class="step-body">
+<pre><code class="language-python">import faiss, numpy as np
+
+emb = embeddings.astype("float32")      # (n_docs, dim)
+faiss.normalize_L2(emb)                 # cosine similarity via inner product
+index = faiss.IndexFlatIP(emb.shape[1])
+index.add(emb)
+
+q = query_emb.astype("float32"); faiss.normalize_L2(q)
+scores, ids = index.search(q, 5)        # 5 nearest neighbours
+</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card accent-red shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Constraint:</strong> prediction cost grows with dataset size (it compares against everything), the "model" <em>is</em> the training data (a privacy and size concern), and in high dimensions distances become less meaningful &mdash; the curse of dimensionality. Scale features first.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. NAIVE BAYES -->
+  <section id="nb" class="mb-5">
+    <h2 class="section-title">9. <span class="fmt-badge">Naive Bayes</span> Probabilistic Classifier</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Probabilistic</span><span class="meta-pill">Classification</span><span class="meta-pill">Text</span><span class="meta-pill">Very fast</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Applies Bayes' theorem with the "naive" assumption that every feature is <strong>independent given the class</strong>. It learns, for example, how often the phrase <em>"verify your account"</em> appears in phishing vs. genuine bank emails, and multiplies those probabilities together. The assumption is almost always false, yet the method works remarkably well for <strong>text classification</strong> and trains in a single pass over the data.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">9.1 <span class="step-title">&mdash; scikit-learn text classifier</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+phishing_clf = make_pipeline(
+    TfidfVectorizer(ngram_range=(1, 2), min_df=2, stop_words="english"),
+    MultinomialNB(alpha=0.1),
+)
+phishing_clf.fit(train_texts, train_labels)      # emails sent to customers: 1 = phishing, 0 = genuine
+phishing_clf.predict(["Your card has been locked. Verify your account now to avoid closure."])
+</code></pre>
+        <ul class="checklist mb-0">
+          <li><code>MultinomialNB</code> for word counts / TF-IDF, <code>GaussianNB</code> for continuous features, <code>BernoulliNB</code> for binary features.</li>
+          <li>Supports <code>partial_fit</code> &mdash; can learn incrementally from a stream.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. CLUSTERING -->
+  <section id="cluster" class="mb-5">
+    <h2 class="section-title">10. <span class="fmt-badge">K-Means</span><span class="fmt-badge">DBSCAN</span> Clustering</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Unsupervised</span><span class="meta-pill">Segmentation</span><span class="meta-pill">No labels needed</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2"><strong>K-Means</strong> places <code>k</code> centroids, assigns each point to the nearest one, moves each centroid to the mean of its points, and repeats until nothing changes. It finds round, similar-sized groups &mdash; the classic tool for <strong>customer segmentation</strong> (e.g. grouping cardholders by spend, balance and payment behavior).</p>
+        <p class="mb-0"><strong>DBSCAN</strong> groups points that sit in dense regions and labels isolated points as <em>noise</em>. It finds arbitrarily shaped clusters, doesn't need <code>k</code> in advance, and doubles as an <strong>anomaly detector</strong>.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">&mdash; scikit-learn</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.metrics import silhouette_score
+
+Xs = StandardScaler().fit_transform(X)
+
+# Choose k by silhouette score (higher = better separated clusters)
+for k in range(2, 9):
+    labels = KMeans(n_clusters=k, n_init="auto", random_state=42).fit_predict(Xs)
+    print(k, round(silhouette_score(Xs, labels), 3))
+
+km = KMeans(n_clusters=4, n_init="auto", random_state=42).fit(Xs)
+segments = km.labels_                 # cluster id per row
+new_seg  = km.predict(new_Xs)         # assign new cardholders to a segment
+
+db = DBSCAN(eps=0.5, min_samples=10).fit(Xs)
+outliers = Xs[db.labels_ == -1]       # -1 = noise / anomaly
+</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. PCA -->
+  <section id="pca" class="mb-5">
+    <h2 class="section-title">11. <span class="fmt-badge">PCA</span> Dimensionality Reduction</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Unsupervised</span><span class="meta-pill">Compression &amp; visualization</span><span class="meta-pill">Preprocessing step</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Principal Component Analysis</strong> rotates the data onto new axes ordered by how much variance they explain. Keeping only the first few components compresses hundreds of correlated features into a handful while losing little information &mdash; useful for speeding up downstream models, removing noise, and plotting high-dimensional data in 2-D. (For pure visualization of clusters, non-linear <strong>t-SNE</strong> or <strong>UMAP</strong> usually look better.)</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">&mdash; scikit-learn: PCA inside a pipeline</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
+
+pipe = make_pipeline(
+    StandardScaler(),
+    PCA(n_components=0.95),          # keep enough components for 95% of variance
+    LogisticRegression(max_iter=1000),
+)
+pipe.fit(X_train, y_train)
+print(pipe.named_steps["pca"].n_components_, "components kept")
+</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 12. MLP -->
+  <section id="mlp" class="mb-5">
+    <h2 class="section-title">12. <span class="fmt-badge">MLP</span> Feed-Forward Neural Networks</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Deep learning</span><span class="meta-pill">Regression &amp; classification</span><span class="meta-pill">Tabular / embeddings</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2">A <strong>multi-layer perceptron</strong> stacks layers of "neurons". Each layer computes a weighted sum of its inputs and applies a non-linear <em>activation</em> (usually ReLU). Stacking layers lets the network approximate almost any function. Training uses <strong>backpropagation</strong>: compute the loss, compute its gradient with respect to every weight, and nudge each weight downhill with an optimizer such as Adam.</p>
+        <p class="mb-0">This is the foundation every deep architecture below builds on &mdash; CNNs, RNNs and transformers are MLPs with extra structure suited to images, sequences and text.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">  input layer        hidden layer 1       hidden layer 2        output
+  (n features)        Dense(128)+ReLU      Dense(64)+ReLU       Dense(k)+softmax
+     x₁ ─┐          ┌──  ○  ──┐           ┌──  ○  ──┐
+     x₂ ─┼── W₁,b₁ ─┼──  ○  ──┼── W₂,b₂ ──┼──  ○  ──┼── W₃,b₃ ──►  P(class)
+     x₃ ─┤          ├──  ○  ──┤  Dropout  ├──  ○  ──┤
+     .. ─┘          └──  ○  ──┘           └──  ○  ──┘
+            forward pass ─────────────────────────────►  loss
+            ◄──────────────────────────────── backward pass (gradients)</pre>
+
+    <ul class="nav nav-tabs lib-tabs mt-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mlp-keras" type="button" role="tab">Keras</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mlp-tf" type="button" role="tab">TensorFlow (GradientTape)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mlp-torch" type="button" role="tab">PyTorch</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mlp-sk" type="button" role="tab">scikit-learn</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="mlp-keras" role="tabpanel">
+<pre><code class="language-python">import keras
+from keras import layers
+
+model = keras.Sequential([
+    keras.Input(shape=(n_features,)),
+    layers.Dense(128, activation="relu"),
+    layers.Dropout(0.3),
+    layers.Dense(64, activation="relu"),
+    layers.Dense(n_classes, activation="softmax"),
+])
+model.compile(optimizer=keras.optimizers.Adam(1e-3),
+              loss="sparse_categorical_crossentropy",
+              metrics=["accuracy"])
+
+model.fit(X_train, y_train,
+          validation_data=(X_val, y_val),
+          epochs=100, batch_size=64,
+          callbacks=[keras.callbacks.EarlyStopping(patience=10, restore_best_weights=True)])
+
+model.save("mlp.keras")
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="mlp-tf" role="tabpanel">
+<pre><code class="language-python"># Same Keras model, but a hand-written training step - full control in TensorFlow
+import tensorflow as tf
+
+loss_fn = tf.keras.losses.SparseCategoricalCrossentropy()
+optimizer = tf.keras.optimizers.Adam(1e-3)
+train_ds = tf.data.Dataset.from_tensor_slices((X_train, y_train)).shuffle(10_000).batch(64)
+
+@tf.function                          # compiles the step into a fast graph
+def train_step(x, y):
+    with tf.GradientTape() as tape:
+        preds = model(x, training=True)
+        loss = loss_fn(y, preds)
+    grads = tape.gradient(loss, model.trainable_variables)
+    optimizer.apply_gradients(zip(grads, model.trainable_variables))
+    return loss
+
+for epoch in range(20):
+    for xb, yb in train_ds:
+        loss = train_step(xb, yb)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="mlp-torch" role="tabpanel">
+<pre><code class="language-python">import torch
+from torch import nn
+from torch.utils.data import TensorDataset, DataLoader
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+class MLP(nn.Module):
+    def __init__(self, n_features, n_classes):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(n_features, 128), nn.ReLU(), nn.Dropout(0.3),
+            nn.Linear(128, 64), nn.ReLU(),
+            nn.Linear(64, n_classes),          # raw logits; CrossEntropyLoss applies softmax
+        )
+    def forward(self, x):
+        return self.net(x)
+
+model = MLP(n_features, n_classes).to(device)
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+loss_fn = nn.CrossEntropyLoss()
+loader = DataLoader(TensorDataset(X_train_t, y_train_t), batch_size=64, shuffle=True)
+
+for epoch in range(20):
+    model.train()
+    for xb, yb in loader:
+        xb, yb = xb.to(device), yb.to(device)
+        opt.zero_grad()
+        loss = loss_fn(model(xb), yb)
+        loss.backward()
+        opt.step()
+
+model.eval()
+with torch.no_grad():
+    preds = model(X_test_t.to(device)).argmax(dim=1)
+
+torch.save(model.state_dict(), "mlp.pt")
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="mlp-sk" role="tabpanel">
+<pre><code class="language-python"># Small MLPs without a deep-learning framework (CPU only, no GPU)
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neural_network import MLPClassifier
+
+mlp = make_pipeline(
+    StandardScaler(),
+    MLPClassifier(hidden_layer_sizes=(128, 64), alpha=1e-4,
+                  early_stopping=True, max_iter=500, random_state=42),
+)
+mlp.fit(X_train, y_train)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="card accent-yellow shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Keras 3 tip:</strong> the Keras code above runs unchanged on PyTorch or JAX &mdash; set <code>KERAS_BACKEND=torch</code> (or <code>jax</code>) in the environment <em>before</em> importing keras. One model definition, three engines.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 13. CNN -->
+  <section id="cnn" class="mb-5">
+    <h2 class="section-title">13. <span class="fmt-badge">CNN</span> Convolutional Neural Networks</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Deep learning</span><span class="meta-pill">Images, video, audio spectrograms</span><span class="meta-pill">Transfer learning</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2">A CNN slides small learnable filters (e.g. 3&times;3) across an image. Early layers learn edges and textures, deeper layers combine them into shapes and objects. <strong>Pooling</strong> layers shrink the spatial size, so the network becomes progressively more abstract. Sharing the same filter across the image means far fewer weights than an MLP and built-in <em>translation invariance</em> &mdash; a cat is a cat wherever it sits in the frame.</p>
+        <p class="mb-0">In practice you rarely train from scratch: <strong>transfer learning</strong> takes a network pretrained on ImageNet (ResNet, EfficientNet, ConvNeXt) and fine-tunes only the final layers on your data.</p>
+      </div>
+    </div>
+
+    <ul class="nav nav-tabs lib-tabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#cnn-keras" type="button" role="tab">Keras / TensorFlow</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cnn-torch" type="button" role="tab">PyTorch</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cnn-tl" type="button" role="tab">Transfer learning</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="cnn-keras" role="tabpanel">
+<pre><code class="language-python">import keras
+from keras import layers
+
+model = keras.Sequential([
+    keras.Input(shape=(224, 224, 3)),
+    layers.Rescaling(1.0 / 255),
+    layers.RandomFlip("horizontal"),                 # data augmentation
+    layers.Conv2D(32, 3, activation="relu"), layers.MaxPooling2D(),
+    layers.Conv2D(64, 3, activation="relu"), layers.MaxPooling2D(),
+    layers.Conv2D(128, 3, activation="relu"), layers.GlobalAveragePooling2D(),
+    layers.Dropout(0.3),
+    layers.Dense(n_classes, activation="softmax"),
+])
+model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+
+train_ds = keras.utils.image_dataset_from_directory("data/train", image_size=(224, 224), batch_size=32)
+val_ds   = keras.utils.image_dataset_from_directory("data/val",   image_size=(224, 224), batch_size=32)
+model.fit(train_ds, validation_data=val_ds, epochs=20)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="cnn-torch" role="tabpanel">
+<pre><code class="language-python">import torch
+from torch import nn
+
+class SmallCNN(nn.Module):
+    def __init__(self, n_classes):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 32, 3), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(32, 64, 3), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(64, 128, 3), nn.ReLU(), nn.AdaptiveAvgPool2d(1),
+        )
+        self.head = nn.Sequential(nn.Flatten(), nn.Dropout(0.3), nn.Linear(128, n_classes))
+
+    def forward(self, x):                 # x: (batch, 3, H, W)  - channels first
+        return self.head(self.features(x))
+
+model = SmallCNN(n_classes).to(device)
+# ...same training loop as the MLP in section 12, fed by a DataLoader over
+# torchvision.datasets.ImageFolder("data/train", transform=...)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="cnn-tl" role="tabpanel">
+<pre><code class="language-python"># ---- PyTorch / torchvision ----
+import torchvision
+from torch import nn
+
+weights = torchvision.models.ResNet50_Weights.DEFAULT
+model = torchvision.models.resnet50(weights=weights)
+for p in model.parameters():
+    p.requires_grad = False                           # freeze the backbone
+model.fc = nn.Linear(model.fc.in_features, n_classes) # new trainable head
+preprocess = weights.transforms()                     # matching resize/normalise
+
+# ---- Keras ----
+import keras
+base = keras.applications.EfficientNetB0(include_top=False, weights="imagenet",
+                                         input_shape=(224, 224, 3), pooling="avg")
+base.trainable = False
+inputs = keras.Input(shape=(224, 224, 3))
+x = base(inputs, training=False)
+outputs = keras.layers.Dense(n_classes, activation="softmax")(x)
+model = keras.Model(inputs, outputs)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="card accent-red shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Gotcha:</strong> Keras/TensorFlow images are <em>channels-last</em> <code>(H, W, C)</code>; PyTorch is <em>channels-first</em> <code>(C, H, W)</code>. Mixing them up is the most common bug when porting a model between frameworks.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. RNN / LSTM -->
+  <section id="rnn" class="mb-5">
+    <h2 class="section-title">14. <span class="fmt-badge">RNN / LSTM / GRU</span> Sequence Models</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Deep learning</span><span class="meta-pill">Time series, sensor data, sequences</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">A recurrent network reads a sequence one step at a time, carrying a <strong>hidden state</strong> that summarizes everything seen so far. Plain RNNs forget quickly; <strong>LSTMs</strong> and <strong>GRUs</strong> add gates that learn what to remember and what to discard, so they can capture longer patterns. Transformers (&sect;15) have replaced them for text, but LSTMs/GRUs remain a solid, lightweight choice for <strong>time-series forecasting</strong> and streaming sensor data.</p>
+      </div>
+    </div>
+
+    <ul class="nav nav-tabs lib-tabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#rnn-keras" type="button" role="tab">Keras</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#rnn-torch" type="button" role="tab">PyTorch</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="rnn-keras" role="tabpanel">
+<pre><code class="language-python"># Forecast the next value from the previous 48 time steps of 5 features
+import keras
+from keras import layers
+
+model = keras.Sequential([
+    keras.Input(shape=(48, 5)),                 # (timesteps, features)
+    layers.LSTM(64, return_sequences=True),
+    layers.LSTM(32),
+    layers.Dense(1),
+])
+model.compile(optimizer="adam", loss="mse", metrics=["mae"])
+model.fit(X_seq_train, y_train, validation_split=0.1, epochs=30, batch_size=64)
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="rnn-torch" role="tabpanel">
+<pre><code class="language-python">import torch
+from torch import nn
+
+class LSTMForecaster(nn.Module):
+    def __init__(self, n_features, hidden=64):
+        super().__init__()
+        self.lstm = nn.LSTM(n_features, hidden, num_layers=2,
+                            batch_first=True, dropout=0.2)
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, x):                 # x: (batch, timesteps, features)
+        out, _ = self.lstm(x)
+        return self.head(out[:, -1, :])   # use the last time step's output
+
+model = LSTMForecaster(n_features=5)
+loss_fn = nn.MSELoss()
+</code></pre>
+      </div>
+    </div>
+
+    <div class="card accent-green shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Takeaway:</strong> for many business forecasting problems, a gradient-boosted tree on <em>lag features</em> (value 1, 7, 28 days ago; rolling means) beats an LSTM with far less effort. Try that first.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 15. TRANSFORMERS -->
+  <section id="transformer" class="mb-5">
+    <h2 class="section-title">15. <span class="fmt-badge">Transformers</span> Attention Models</h2>
+    <div class="meta-row">
+      <span class="meta-pill fam">Deep learning</span><span class="meta-pill">Text, vision, audio, LLMs</span><span class="meta-pill">Pretrained + fine-tuned</span>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-2">Transformers replace recurrence with <strong>self-attention</strong>: every token looks at every other token in the sequence at once and learns how much each one matters. This parallelizes beautifully on GPUs and captures long-range context, which is why transformers now power LLMs (GPT, Claude, Llama), BERT-style classifiers, vision transformers, and speech models.</p>
+        <p class="mb-0">You almost never train one from scratch. The standard workflow is: download a <strong>pretrained</strong> model from the Hugging Face Hub, then either use it as-is, extract embeddings, or <strong>fine-tune</strong> it on a small labelled dataset.</p>
+      </div>
+    </div>
+
+    <ul class="nav nav-tabs lib-tabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tr-pipe" type="button" role="tab">Use pretrained (pipeline)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tr-ft" type="button" role="tab">Fine-tune (PyTorch + Trainer)</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tr-keras" type="button" role="tab">Keras layer</button></li>
+    </ul>
+    <div class="tab-content lib-tab-content">
+      <div class="tab-pane fade show active" id="tr-pipe" role="tabpanel">
+<pre><code class="language-python">from transformers import pipeline
+
+clf = pipeline("sentiment-analysis",
+               model="distilbert-base-uncased-finetuned-sst-2-english")
+clf("The bank waived my late fee and fixed the billing error the same day.")
+# [{'label': 'POSITIVE', 'score': 0.999}]
+
+# Embeddings for search / RAG
+from sentence_transformers import SentenceTransformer
+encoder = SentenceTransformer("all-MiniLM-L6-v2")
+vectors = encoder.encode(["dispute a card charge", "how do I report a transaction I don't recognize?"])
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="tr-ft" role="tabpanel">
+<pre><code class="language-python">from datasets import load_dataset
+from transformers import (AutoTokenizer, AutoModelForSequenceClassification,
+                          TrainingArguments, Trainer)
+
+ckpt = "distilbert-base-uncased"
+tok = AutoTokenizer.from_pretrained(ckpt)
+model = AutoModelForSequenceClassification.from_pretrained(ckpt, num_labels=2)
+
+# credit-card complaint narratives: text, label (1 = fraud-related, 0 = other)
+ds = load_dataset("csv", data_files={"train": "complaints_train.csv", "test": "complaints_test.csv"})
+ds = ds.map(lambda b: tok(b["text"], truncation=True, max_length=256), batched=True)
+
+args = TrainingArguments(
+    output_dir="out",
+    per_device_train_batch_size=16,
+    learning_rate=2e-5,
+    num_train_epochs=2,
+    eval_strategy="epoch",
+    fp16=True,                       # mixed precision on GPU
+)
+trainer = Trainer(model=model, args=args,
+                  train_dataset=ds["train"], eval_dataset=ds["test"],
+                  processing_class=tok)
+trainer.train()
+trainer.save_model("complaint-model")   # writes .safetensors + config
+</code></pre>
+      </div>
+      <div class="tab-pane fade" id="tr-keras" role="tabpanel">
+<pre><code class="language-python"># A minimal transformer encoder block built from Keras layers
+import keras
+from keras import layers
+
+def encoder_block(x, heads=4, key_dim=64, ff_dim=256, drop=0.1):
+    attn = layers.MultiHeadAttention(num_heads=heads, key_dim=key_dim)(x, x)
+    x = layers.LayerNormalization()(x + layers.Dropout(drop)(attn))
+    ff = layers.Dense(ff_dim, activation="gelu")(x)
+    ff = layers.Dense(x.shape[-1])(ff)
+    return layers.LayerNormalization()(x + layers.Dropout(drop)(ff))
+
+inputs = keras.Input(shape=(max_len,), dtype="int32")
+x = layers.Embedding(vocab_size, 128)(inputs)      # (add positional embeddings in practice)
+x = encoder_block(x)
+x = layers.GlobalAveragePooling1D()(x)
+outputs = layers.Dense(n_classes, activation="softmax")(x)
+model = keras.Model(inputs, outputs)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="card accent-red shadow-sm mt-3">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Constraint:</strong> transformers are expensive &mdash; GPU memory, inference latency, and cost scale with model size and sequence length. For a simple text classifier with plenty of labels, TF-IDF + logistic regression (or Naive Bayes) may be 95% as good at 1% of the cost. Benchmark before committing.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 16. TUNING -->
+  <section id="tuning" class="mb-5">
+    <h2 class="section-title">16. Evaluation &amp; Hyperparameter Tuning</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Whatever the method, the same discipline applies: <strong>hold out data the model never sees during training</strong>, use <strong>cross-validation</strong> to get a stable estimate, tune hyperparameters on validation folds only, and touch the test set exactly once at the end.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">16.1 <span class="step-title">&mdash; Cross-validation + grid search (scikit-learn)</span></div>
+      <div class="step-body">
+<pre><code class="language-python">from sklearn.model_selection import StratifiedKFold, cross_val_score, RandomizedSearchCV
+from sklearn.ensemble import RandomForestClassifier
+from scipy.stats import randint
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+print(cross_val_score(RandomForestClassifier(n_jobs=-1), X, y, cv=cv, scoring="roc_auc").mean())
+
+search = RandomizedSearchCV(
+    RandomForestClassifier(n_jobs=-1, random_state=42),
+    param_distributions={
+        "n_estimators": randint(200, 1000),
+        "max_depth": [None, 10, 20, 30],
+        "min_samples_leaf": randint(1, 10),
+        "max_features": ["sqrt", "log2", 0.5],
+    },
+    n_iter=40, cv=cv, scoring="roc_auc", n_jobs=-1, random_state=42,
+)
+search.fit(X_train, y_train)
+print(search.best_params_, search.best_score_)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">16.2 <span class="step-title">&mdash; Smarter search with Optuna (works with any library)</span></div>
+      <div class="step-body">
+<pre><code class="language-python">import optuna, xgboost as xgb
+from sklearn.metrics import roc_auc_score
+
+def objective(trial):
+    model = xgb.XGBClassifier(
+        n_estimators=2000, early_stopping_rounds=50, eval_metric="auc",
+        learning_rate=trial.suggest_float("lr", 0.01, 0.2, log=True),
+        max_depth=trial.suggest_int("max_depth", 3, 10),
+        subsample=trial.suggest_float("subsample", 0.6, 1.0),
+        colsample_bytree=trial.suggest_float("colsample", 0.6, 1.0),
+        reg_lambda=trial.suggest_float("lambda", 1e-3, 10, log=True),
+    )
+    model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+    return roc_auc_score(y_val, model.predict_proba(X_val)[:, 1])
+
+study = optuna.create_study(direction="maximize")
+study.optimize(objective, n_trials=100)
+print(study.best_params)
+</code></pre>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>Task</th><th>Metrics to report</th><th>scikit-learn function</th></tr></thead>
+        <tbody>
+          <tr><td>Binary classification</td><td>ROC-AUC, PR-AUC (imbalanced), F1, precision/recall at a threshold</td><td><code>roc_auc_score</code>, <code>average_precision_score</code>, <code>classification_report</code></td></tr>
+          <tr><td>Multi-class</td><td>Accuracy, macro-F1, confusion matrix</td><td><code>f1_score(average="macro")</code>, <code>confusion_matrix</code></td></tr>
+          <tr><td>Regression</td><td>RMSE, MAE, R&sup2;, MAPE</td><td><code>root_mean_squared_error</code>, <code>mean_absolute_error</code>, <code>r2_score</code></td></tr>
+          <tr><td>Clustering</td><td>Silhouette, Davies&ndash;Bouldin</td><td><code>silhouette_score</code>, <code>davies_bouldin_score</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card accent-red shadow-sm">
+      <div class="card-body py-2"><p class="mb-0 small"><strong>Data leakage is the #1 silent killer.</strong> Fit scalers, encoders and imputers <em>inside</em> a <code>Pipeline</code> so they only see training folds; for time series use <code>TimeSeriesSplit</code>, never a random shuffle.</p></div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 17. MATRIX -->
+  <section id="matrix" class="mb-5">
+    <h2 class="section-title">17. Library Support Matrix</h2>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <p class="mb-0"><span class="yes">&#10003; native</span> &nbsp;&middot;&nbsp; <span class="part">&#9680; via add-on / build it yourself</span> &nbsp;&middot;&nbsp; <span class="no">&mdash; not a fit</span></p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table matrix">
+        <thead><tr><th>Method</th><th>scikit-learn</th><th>XGBoost / LightGBM / CatBoost</th><th>Keras / TensorFlow</th><th>PyTorch</th></tr></thead>
+        <tbody>
+          <tr><td>Linear / Logistic</td><td class="yes">&#10003;</td><td class="part">&#9680; <small>(<code>booster="gblinear"</code>)</small></td><td class="part">&#9680; <small>(1 Dense layer)</small></td><td class="part">&#9680; <small>(<code>nn.Linear</code>)</small></td></tr>
+          <tr><td>Decision Tree</td><td class="yes">&#10003;</td><td class="part">&#9680;</td><td class="part">&#9680; <small>(TF-DF CART)</small></td><td class="no">&mdash;</td></tr>
+          <tr><td>Random Forest</td><td class="yes">&#10003;</td><td class="yes">&#10003; <small>(XGBRF, LightGBM <code>rf</code>)</small></td><td class="part">&#9680; <small>(TF-DF)</small></td><td class="part">&#9680; <small>(Hummingbird, inference)</small></td></tr>
+          <tr><td>Gradient Boosting</td><td class="yes">&#10003; <small>(HistGB)</small></td><td class="yes">&#10003;</td><td class="part">&#9680; <small>(TF-DF)</small></td><td class="part">&#9680; <small>(Hummingbird, inference)</small></td></tr>
+          <tr><td>SVM</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="part">&#9680; <small>(linear + hinge loss)</small></td></tr>
+          <tr><td>k-NN</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="part">&#9680; <small>(<code>torch.cdist</code>, FAISS)</small></td></tr>
+          <tr><td>Naive Bayes</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="no">&mdash;</td></tr>
+          <tr><td>K-Means / DBSCAN</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="part">&#9680;</td></tr>
+          <tr><td>PCA</td><td class="yes">&#10003;</td><td class="no">&mdash;</td><td class="part">&#9680;</td><td class="part">&#9680; <small>(<code>torch.pca_lowrank</code>)</small></td></tr>
+          <tr><td>MLP</td><td class="part">&#9680; <small>(small, CPU)</small></td><td class="no">&mdash;</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td></tr>
+          <tr><td>CNN</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="yes">&#10003;</td><td class="yes">&#10003; <small>(+ torchvision)</small></td></tr>
+          <tr><td>RNN / LSTM / GRU</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="yes">&#10003;</td><td class="yes">&#10003;</td></tr>
+          <tr><td>Transformers</td><td class="no">&mdash;</td><td class="no">&mdash;</td><td class="yes">&#10003; <small>(+ KerasHub)</small></td><td class="yes">&#10003; <small>(+ Hugging Face)</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 18. DECISION GUIDE -->
+  <section id="decide" class="mb-5">
+    <h2 class="section-title">18. Decision Guide &mdash; Which Method to Pick</h2>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <p class="mb-0">Start from your data and constraints, not from the most fashionable algorithm. Always keep a simple baseline to compare against.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>If you have&hellip;</th><th>Reach for</th><th>Library</th></tr></thead>
+        <tbody>
+          <tr><td>Tabular data, need a quick strong baseline</td><td>Logistic / linear regression, then Random Forest</td><td>scikit-learn</td></tr>
+          <tr><td>Tabular data, want maximum accuracy</td><td>Gradient boosting + early stopping + Optuna</td><td>XGBoost / LightGBM / CatBoost</td></tr>
+          <tr><td>Lots of categorical columns (city, product, plan)</td><td>CatBoost</td><td>CatBoost</td></tr>
+          <tr><td>A regulator or business owner must understand every prediction</td><td>Logistic regression, shallow decision tree, or boosting + SHAP</td><td>scikit-learn / XGBoost + <code>shap</code></td></tr>
+          <tr><td>Small dataset (under ~10k rows), complex boundary</td><td>SVM with RBF kernel</td><td>scikit-learn</td></tr>
+          <tr><td>Short text classification, limited compute</td><td>TF-IDF + Naive Bayes or linear SVM</td><td>scikit-learn</td></tr>
+          <tr><td>Text where meaning and context matter</td><td>Fine-tuned transformer (BERT-family) or an LLM</td><td>Hugging Face on PyTorch</td></tr>
+          <tr><td>Images or video</td><td>Pretrained CNN / vision transformer, fine-tuned</td><td>PyTorch (torchvision) or Keras Applications</td></tr>
+          <tr><td>Time-series forecasting</td><td>Boosting on lag features first; LSTM/GRU or transformer if that plateaus</td><td>LightGBM, then Keras / PyTorch</td></tr>
+          <tr><td>No labels &mdash; want to find groups</td><td>K-Means (round clusters) or DBSCAN (odd shapes, outliers)</td><td>scikit-learn</td></tr>
+          <tr><td>Too many features / need a 2-D plot</td><td>PCA (then t-SNE / UMAP for visualization)</td><td>scikit-learn, <code>umap-learn</code></td></tr>
+          <tr><td>Semantic search / RAG retrieval</td><td>Transformer embeddings + nearest-neighbour search</td><td>sentence-transformers + FAISS / vector DB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    MLOps Cheat Sheet &mdash; leading machine learning methods and how to use them. Covers linear models, decision trees, Random Forest, XGBoost / LightGBM / CatBoost, SVM, k-NN, Naive Bayes, K-Means, PCA, MLPs, CNNs, LSTMs and transformers across scikit-learn, Keras, TensorFlow and PyTorch.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

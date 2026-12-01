@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Productionize a RAG / LLM FastAPI App on Azure AKS</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --azure:#0078d4;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, #04264d 0%, #0d6efd 55%, #0078d4 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--azure);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--azure); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  /* Numbers / stat callout windows */
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+
+  .checklist{ list-style:none; padding-left:0; }
+  .checklist li{ padding:.15rem 0 .15rem 1.7rem; position:relative; }
+  .checklist li::before{
+    content:"\2610"; position:absolute; left:0; top:0;
+    font-size:1.1rem; color:var(--azure); line-height:1.4;
+  }
+
+  main pre{ border-radius:.5rem; margin:0 0 1rem; overflow-x:auto; box-shadow:0 .15rem .5rem rgba(0,0,0,.18); }
+  main pre code.hljs{ padding:1rem 1.25rem; border-radius:.5rem; font-size:.82rem; line-height:1.55; font-family:'Fira Code',Consolas,Monaco,monospace; }
+  .diagram-pre{ background:#04264d; color:#e6edf3; border-radius:.5rem; padding:1.1rem 1.25rem; overflow-x:auto; font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.8rem; line-height:1.5; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .lib-table{ font-size:.85rem; }
+  .lib-table td, .lib-table th{ vertical-align:top; }
+  .lib-table td:first-child{ white-space:nowrap; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">MLOps PLAYBOOK</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">MLOps Runbook · <code style="background:rgba(0,0,0,.15);">Azure AKS</code></span>
+        <h1 class="display-6 fw-bold">How to Productionize a RAG / LLM FastAPI App on Azure AKS</h1>
+        <p class="lead mb-0">A wealth-management firm's developer has a FastAPI app that works locally: a <strong>retirement-planning assistant for financial advisors</strong>. It takes the advisor's question about a client, calls a third-party market-data API (fund prices, holdings, fees), builds a prompt, calls a frontier model like OpenAI, formats the reply, and returns it. This is the step-by-step playbook an <strong>MLOps engineer</strong> follows to run it in production on an <strong>Azure Kubernetes Service</strong> cluster for <strong>~1,000 concurrent users</strong> — capacity math, code hardening, Azure infrastructure, Kubernetes manifests, scaling, observability, CI/CD, security, DR, and cost.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — how it works / the mechanism</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — the takeaway / do this</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — the constraint / bottleneck</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — context &amp; numbers</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-purple);"></span>Purple — what's inside / the parts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#picture">The App in One Picture</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#capacity">Capacity Planning — Do the Math First</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#code">Make the Code Production-Ready</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#container">Containerize</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#infra">Provision Azure Infrastructure (IaC)</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#k8s">Kubernetes Workload Manifests</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#scaling">Scaling &amp; Performance for 1,000 Users</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#observability">Observability</a></div>
+            <div class="toc-item"><span class="toc-num">8</span><a href="#cicd">CI/CD</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">9</span><a href="#delivery">GitHub Best Practices &amp; the Jenkins Promotion Pipeline</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#security">Security</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#reliability">Reliability, HA, and DR</a></div>
+            <div class="toc-item"><span class="toc-num">12</span><a href="#cost">Cost Management</a></div>
+            <div class="toc-item"><span class="toc-num">13</span><a href="#environments">Environments</a></div>
+            <div class="toc-item"><span class="toc-num">14</span><a href="#golive">Go-Live Checklist</a></div>
+            <div class="toc-item"><span class="toc-num">15</span><a href="#sequence">Rollout Sequence</a></div>
+            <div class="toc-item"><span class="toc-num">A</span><a href="#appendix">Appendix — Key Numbers to Fill In</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. THE APP IN ONE PICTURE -->
+  <section id="picture" class="mb-5">
+    <h2 class="section-title">0. The App in One Picture</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">The request path has two outbound network calls per request — the data API and the LLM — and the LLM call dominates latency at <strong>1&ndash;30 seconds</strong>. The work is <strong>~90% I/O wait</strong>. That single fact drives most of the architecture: async everywhere, generous per-pod concurrency, aggressive timeouts and retries, caching, and horizontal scaling.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">                     &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;
+User &#9472;&#9472;HTTPS&#9472;&#9472;&#9658; WAF / &#9474; Azure Front Door / App Gateway (Ingress + WAF)  &#9474;
+                     &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                     &#9474;
+                          &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9660;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;
+                          &#9474;  FastAPI pods (AKS)   &#9474;  (N replicas, HPA)
+                          &#9474;  1. validate input    &#9474;
+                          &#9474;  2. call Data API     &#9474;&#9472;&#9472;&#9658; External Data API (3rd party)
+                          &#9474;  3. build prompt      &#9474;
+                          &#9474;  4. call OpenAI       &#9474;&#9472;&#9472;&#9658; Azure OpenAI / OpenAI API
+                          &#9474;  5. format response   &#9474;
+                          &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9491;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                                     &#9474;
+             &#9484;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9488;
+             &#9660;                       &#9660;                        &#9660;
+      Redis (cache,            Postgres / Cosmos        Observability
+      rate-limit, queue)       (history, audit)         (OTel, Prometheus, Logs)</pre>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. CAPACITY PLANNING -->
+  <section id="capacity" class="mb-5">
+    <h2 class="section-title">1. Capacity Planning — Do the Math First</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">Do not guess replica counts. Estimate from latency and throughput, and settle the downstream provider quotas <em>before</em> building anything &mdash; if the LLM or the data API can't sustain the load, no amount of Kubernetes scaling will save you.</p>
+      </div>
+    </div>
+
+    <!-- 1.1 -->
+    <div class="step-box">
+      <div class="step-bar">1.1 <span class="step-title">&mdash; Define the workload</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Parameter</th><th>Example value</th><th>How to get it</th></tr></thead>
+            <tbody>
+              <tr><td>Concurrent users</td><td>1,000</td><td>Given</td></tr>
+              <tr><td>Requests per user per minute (active)</td><td>2</td><td>Product / analytics estimate</td></tr>
+              <tr><td>Peak RPS</td><td>~33 RPS</td><td>1000 &times; 2 / 60</td></tr>
+              <tr><td>Design headroom</td><td>2&times;</td><td>Spikes / retries</td></tr>
+              <tr><td><strong>Design RPS</strong></td><td><strong>~70 RPS</strong></td><td></td></tr>
+              <tr><td>p50 / p95 end-to-end latency</td><td>3 s / 12 s</td><td>Load test (mostly the LLM call)</td></tr>
+              <tr><td>Avg in-flight requests (Little's Law)</td><td>RPS &times; latency = 70 &times; 4 &approx; <strong>280</strong></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1.2 -->
+    <div class="step-box">
+      <div class="step-bar">1.2 <span class="step-title">&mdash; Size the pods</span></div>
+      <div class="step-body">
+        <ul>
+          <li>An async FastAPI worker handles many concurrent I/O-bound requests. Budget a <strong>safe concurrency ceiling per pod</strong> (e.g. 40&ndash;60 in-flight requests) &mdash; bounded by CPU for JSON/prompt work, memory, and downstream connection-pool limits, not by the event loop.</li>
+          <li>In-flight 280 &divide; 50 per pod &approx; <strong>6 pods</strong> baseline &rarr; run <strong>8&ndash;10</strong> for node-failure and rollout headroom, and let the HPA go to <strong>20&ndash;30</strong>.</li>
+          <li>Per-pod resources (tune with load tests): <code>requests: 500m CPU / 512Mi</code>, <code>limits: 1500m CPU / 1Gi</code>. LLM apps are rarely memory-heavy unless you do local embeddings / reranking.</li>
+        </ul>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">capacity.txt</span></div>
+          <pre><code>Design RPS ................ ~70
+Avg in-flight (Little)  ... ~280 requests
+Safe concurrency / pod ... ~50
+Baseline replicas ........ 8-10   (HPA floor)
+HPA ceiling .............. 20-30
+</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1.3 -->
+    <div class="step-box">
+      <div class="step-bar">1.3 <span class="step-title">&mdash; The real bottleneck: the LLM provider</span></div>
+      <div class="step-body">
+
+        <h5 class="fw-bold text-primary mt-0 mb-2">1.3.1 &nbsp;The basic idea &mdash; why the model tier, not your code, is the limit</h5>
+        <p>Your FastAPI pods are <strong>elastic</strong>: cheap, stateless, and the HPA can double them in seconds. The LLM API is the opposite &mdash; a <strong>shared, metered, capacity-constrained external service</strong> you do not own and cannot scale by adding pods. Adding replicas past the point where the provider throttles you just converts "slow" into "429 errors."</p>
+        <p>So you must <strong>capacity-plan the model tier like you would a database</strong>: reserve enough throughput, monitor headroom, add "read replicas" (multiple deployments), and have a failover path. Everything in this section is about doing that. The same logic applies, at smaller scale, to the <strong>third-party Data API</strong> (see 1.3.7).</p>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.2 &nbsp;How LLM API capacity is metered</h5>
+        <p>LLM APIs are <strong>not</strong> rate-limited primarily by "requests." They meter <strong>tokens</strong>, on two axes enforced at once:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Axis</th><th>What it is</th><th>Typical unit</th></tr></thead>
+            <tbody>
+              <tr><td><strong>TPM</strong> &mdash; tokens per minute</td><td>Total input + output tokens processed per minute</td><td>Azure OpenAI quota is granted in TPM</td></tr>
+              <tr><td><strong>RPM</strong> &mdash; requests per minute</td><td>Number of API calls per minute</td><td>On Azure, derived from TPM (roughly <strong>6 RPM per 1,000 TPM</strong>)</td></tr>
+              <tr><td><strong>Concurrency</strong></td><td>In-flight requests at once</td><td>Sometimes explicit; always an implicit ceiling</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A <strong>token</strong> &approx; 4 characters of English &approx; &frac34; of a word (so ~1,000 tokens &approx; 750 words). The model reads your whole prompt as input tokens and <em>generates</em> the answer one output token at a time. Rate limits are usually evaluated in <strong>short sliding windows</strong> (e.g. per-10-seconds as well as per-minute), so a burst gets throttled even when your 60-second average is under quota. Exceeding a limit returns <strong>HTTP 429</strong> with a <code>Retry-After</code> (or <code>retry-after-ms</code>) header.</p>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.3 &nbsp;What is actually in your token bill</h5>
+        <p>Per request, your prompt is the <strong>sum</strong> of:</p>
+        <ul>
+          <li><strong>System prompt / instructions</strong> &mdash; fixed, e.g. 300&ndash;600 tokens.</li>
+          <li><strong>User input</strong> &mdash; cap it (see &sect;2.4); e.g. 200&ndash;400 tokens.</li>
+          <li><strong>The data injected from the Data API</strong> &mdash; the big, variable one. Raw API JSON is token-expensive; a few hundred rows can be thousands of tokens.</li>
+          <li><strong>Few-shot examples / formatting scaffolding</strong>, if any.</li>
+        </ul>
+        <p>Plus <strong>output tokens</strong> &mdash; bounded by <code>max_tokens</code>, averaging lower.</p>
+        <div class="card accent-green shadow-sm mb-3">
+          <div class="card-body py-2"><p class="mb-0 small">Trimming the injected data (drop unused fields, summarize, select top-k) is the single most effective way to shrink TPM, latency, <strong>and</strong> cost simultaneously.</p></div>
+        </div>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.4 &nbsp;Latency behaves differently from a normal API</h5>
+        <ul>
+          <li>Generation is <strong>autoregressive</strong>: output tokens are produced sequentially, so <strong>latency grows roughly linearly with the number of output tokens</strong>. A 1,000-token answer takes ~2&times; as long as a 500-token one.</li>
+          <li>Two sub-metrics matter: <strong>TTFT</strong> (time to first token) and <strong>TPOT / inter-token latency</strong>. <strong>Streaming</strong> the response to the client hides most of the wait and frees the connection sooner.</li>
+          <li><strong>Latency rises under provider-side load.</strong> When the provider's fleet is busy your p95 climbs &mdash; which, by Little's Law, raises your concurrent-request count, which makes you hit limits sooner. Keep <strong>30&ndash;50% quota headroom</strong> so you are not operating on that cliff.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.5 &nbsp;The Azure OpenAI deployment &amp; quota model</h5>
+        <ol>
+          <li>You create a <strong>deployment</strong> of a model (e.g. <code>gpt-4o</code>) <strong>in a region</strong>. Quota is assigned <strong>per subscription, per region, per model</strong> from a regional pool, and you split that pool across deployments.</li>
+          <li><strong>Two capacity types:</strong>
+            <ul>
+              <li><strong>Standard (pay-as-you-go):</strong> billed per token; quota expressed in TPM on shared infrastructure. Cheapest at low/spiky volume; latency varies and 429s appear under contention.</li>
+              <li><strong>Provisioned (PTU &mdash; Provisioned Throughput Units):</strong> you reserve dedicated capacity in units. <strong>Predictable latency and throughput</strong>, billed hourly whether or not you use it, with <strong>monthly/annual reservations</strong> for a large discount. Has a minimum deployment size. Throughput per PTU depends on the model and your prompt/output mix &mdash; size it with the <strong>capacity calculator in Azure AI Foundry</strong>, not by guessing.</li>
+              <li><strong>Spillover:</strong> run a PTU deployment for the baseline and automatically overflow to a Standard deployment for bursts (native feature in newer APIM / DIY in your client).</li>
+            </ul>
+          </li>
+          <li><strong>Deployment scope</strong> (<code>Regional</code> / <code>Data Zone</code> / <code>Global</code>) trades data-residency guarantees against available capacity and latency.</li>
+          <li>Default quotas are <strong>small</strong> relative to this workload. A quota increase is a <strong>support request that can take days</strong> and may not be granted in full &mdash; start it early.</li>
+        </ol>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.6 &nbsp;Sizing the LLM capacity &mdash; worked example</h5>
+        <p>Assume, per request:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Component</th><th>Tokens</th></tr></thead>
+            <tbody>
+              <tr><td>System prompt</td><td>400</td></tr>
+              <tr><td>User input (capped)</td><td>300</td></tr>
+              <tr><td>Injected Data API context</td><td>1,200</td></tr>
+              <tr><td><strong>Prompt subtotal</strong></td><td><strong>1,900</strong></td></tr>
+              <tr><td>Completion (avg; <code>max_tokens</code> = 600)</td><td>350</td></tr>
+              <tr><td><strong>Total per request</strong></td><td><strong>~2,250</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>At the design <strong>70 RPS</strong>:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">llm-capacity.txt</span></div>
+          <pre><code>TPM needed  = 70 req/s x 2,250 tok x 60 s   ~= 9.45 million TPM
+RPM needed  = 70 req/s x 60 s               =  4,200 RPM
+  -> at ~6 RPM per 1,000 TPM, 9.45M TPM already implies ~57,000 RPM
+     of headroom, so TPM is the binding constraint, not RPM.
+Concurrency = 70 req/s x 4 s avg latency    ~= 280 in-flight calls
+  (~= 840 if a p95 latency of 12 s dominates a bad minute)
+</code></pre>
+        </div>
+        <p>~9.5M TPM is <strong>10&ndash;30&times; a default Standard quota</strong>. Your options, usually combined:</p>
+        <ul>
+          <li><strong>Cut tokens.</strong> Trim injected context 1,200 &rarr; 500 &rArr; ~1,550 tok/req &rArr; <strong>~6.5M TPM</strong>.</li>
+          <li><strong>Cache.</strong> 30% exact/semantic cache hit &rArr; only 70% of calls reach the model &rArr; <strong>~4.5M TPM</strong> of actual provider load.</li>
+          <li><strong>Provisioned throughput</strong> sized on the calculator for the residual ~4.5M TPM mixed load, plus a Standard deployment for spillover.</li>
+          <li><strong>Fan out</strong> across 3&ndash;4 regional deployments behind a client load balancer if you stay on Standard.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.7 &nbsp;The Data API is a second, quieter bottleneck</h5>
+        <ul>
+          <li>Third-party APIs often cap far lower than you expect &mdash; <strong>10&ndash;50 RPS</strong>, a per-minute quota, a concurrency ceiling, and sometimes a <strong>daily</strong> cap. At a sustained 70 RPS you will likely blow a standard tier.</li>
+          <li><strong>Negotiate an enterprise quota and a written latency/uptime SLA</strong> before launch.</li>
+          <li><strong>Cache aggressively.</strong> If the data changes hourly, a 30&ndash;60 min Redis TTL turns 70 RPS into ~40 RPS of real upstream calls.</li>
+          <li><strong>Bulkhead it:</strong> a semaphore so <code>pods &times; permits &le; your negotiated concurrency</code>.</li>
+          <li><strong>Retry carefully</strong> &mdash; retries pile load onto an already-strained dependency; use a retry budget + circuit breaker.</li>
+          <li>Its p95 latency <strong>adds directly</strong> to your end-to-end latency, and its downtime is your downtime unless you can serve stale cache or degrade gracefully.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.8 &nbsp;Failure modes and how to handle them</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Failure</th><th>Handling</th></tr></thead>
+            <tbody>
+              <tr><td>LLM <strong>429</strong> (rate/quota)</td><td>Exponential backoff + jitter, respect <code>Retry-After</code> &rarr; fail over to secondary deployment/region &rarr; if all saturated, shed load (return 429 + <code>Retry-After</code> to the user)</td></tr>
+              <tr><td>LLM <strong>500 / 503</strong></td><td>Retry once with backoff &rarr; fail over to secondary &rarr; fallback model</td></tr>
+              <tr><td>LLM <strong>slow / timeout</strong></td><td>Aggressive read timeout (e.g. 60 s) + overall client deadline; cancel and optionally retry on a faster model</td></tr>
+              <tr><td><strong>Content filter</strong> block</td><td>Catch, return a clean structured error, log for review</td></tr>
+              <tr><td><strong>Quota exhausted mid-day</strong></td><td>Alert on headroom &lt; 20%; automatic spillover to PAYG; per-user rate limits to contain abuse</td></tr>
+              <tr><td>Data API <strong>429 / 5xx / down</strong></td><td>Circuit breaker &rarr; serve cached/stale result &rarr; else explicit "data temporarily unavailable" error</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">1.3.9 &nbsp;What to monitor</h5>
+        <ul>
+          <li><strong>TPM and RPM consumed vs quota</strong> &mdash; as a <em>headroom %</em> per deployment.</li>
+          <li><strong>429 rate</strong> and the <code>Retry-After</code> values you are being handed.</li>
+          <li><strong>TTFT</strong> and end-to-end LLM latency p50/p95/p99.</li>
+          <li><strong>Tokens per request</strong> (prompt vs completion) and <strong>$ per request / per user</strong>.</li>
+          <li><strong>Cache hit rate</strong> and effective (post-cache) provider load.</li>
+          <li><strong>Per-deployment utilization</strong> and spillover volume.</li>
+          <li>Data API: RPS, p95 latency, error rate, cache hit rate, remaining daily quota.</li>
+        </ul>
+
+        <div class="card accent-red shadow-sm mt-3">
+          <div class="card-body py-2"><p class="mb-0 small"><strong>Bottom line:</strong> if the downstream providers can't sustain the load, no amount of Kubernetes scaling will save you. Do the token math, request quota / buy PTU, design the multi-deployment + cache + spillover path, and confirm the Data API quota &mdash; <strong>before building anything.</strong></p></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. CODE -->
+  <section id="code" class="mb-5">
+    <h2 class="section-title">2. Make the Code Production-Ready</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Infra can't fix an app that isn't ready. Work through this checklist on the developer's code before touching Kubernetes.</p>
+      </div>
+    </div>
+
+    <!-- 2.1 -->
+    <div class="step-box">
+      <div class="step-bar">2.1 <span class="step-title">&mdash; Configuration &amp; secrets</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Zero hardcoded values.</strong> All config via environment variables (Pydantic <code>BaseSettings</code>). No secrets in code, image, or git.</li>
+          <li>Secrets (<code>OPENAI_API_KEY</code>, Data API key, DB creds) come from <strong>Azure Key Vault</strong>, never a plain ConfigMap.</li>
+          <li>Distinct config per environment: <code>dev</code>, <code>staging</code>, <code>prod</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.2 -->
+    <div class="step-box">
+      <div class="step-bar">2.2 <span class="step-title">&mdash; Async and connection reuse</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>All route handlers are <code>async def</code>. <strong>No blocking calls</strong> on the event loop (no <code>requests</code>, no sync SDK, no blocking file/CPU work &mdash; offload CPU work to a threadpool or separate worker).</li>
+          <li>Use <code>httpx.AsyncClient</code> (or the async OpenAI SDK) as a <strong>long-lived singleton</strong> created on startup (<code>lifespan</code>), with explicit connection-pool limits and timeouts. Do not create a client per request.</li>
+          <li>DB access is async (<code>asyncpg</code> / SQLAlchemy async) with a bounded pool.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.3 -->
+    <div class="step-box">
+      <div class="step-bar">2.3 <span class="step-title">&mdash; Resilience for every outbound call</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Timeouts</strong> on the Data API call and the LLM call (connect + read). Never unbounded.</li>
+          <li><strong>Retries with exponential backoff + jitter</strong> on 429 / 5xx / timeouts, capped (e.g. 3 attempts). Respect <code>Retry-After</code>.</li>
+          <li><strong>Circuit breaker</strong> so a dead dependency fails fast instead of piling up.</li>
+          <li><strong>Graceful degradation:</strong> if the Data API is down, return a clear error; if the LLM is rate-limited, queue or shed load rather than 500-storm.</li>
+          <li><strong>Bounded concurrency</strong> to each downstream (semaphore) so one pod can't blow the provider quota.</li>
+          <li><strong>Idempotency / request de-dup</strong> where retries could double-charge the LLM.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.4 -->
+    <div class="step-box">
+      <div class="step-bar">2.4 <span class="step-title">&mdash; API hygiene</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Input validation</strong> with Pydantic models; reject oversized / malformed input early. Cap input length (it becomes prompt tokens = cost + latency).</li>
+          <li><strong>Structured error responses</strong> (RFC 7807 style), correct HTTP status codes.</li>
+          <li><strong>Request size limits</strong> and a max prompt-token guard.</li>
+          <li><strong>Streaming</strong> (SSE / chunked) for the LLM response if UX benefits &mdash; improves perceived latency and frees the client sooner.</li>
+          <li><strong>API versioning</strong> (<code>/v1/...</code>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.5 -->
+    <div class="step-box">
+      <div class="step-bar">2.5 <span class="step-title">&mdash; Health, lifecycle, observability endpoints</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><code>GET /healthz/live</code> &mdash; process is up (no dependency checks).</li>
+          <li><code>GET /healthz/ready</code> &mdash; dependencies reachable (LLM, Data API, DB, Redis); returns 503 when not ready so K8s stops routing traffic.</li>
+          <li><code>GET /healthz/startup</code> &mdash; for slow first-boot.</li>
+          <li><code>GET /metrics</code> &mdash; Prometheus exposition (via <code>prometheus-fastapi-instrumentator</code>).</li>
+          <li><strong>Graceful shutdown:</strong> handle <code>SIGTERM</code>, stop accepting new work, let in-flight requests finish within <code>terminationGracePeriodSeconds</code> (set it &gt; your max request latency, e.g. 60&ndash;120 s).</li>
+          <li><strong>Structured JSON logging</strong> with a <strong>correlation/request ID</strong> propagated to downstream calls and returned to the client.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.6 -->
+    <div class="step-box">
+      <div class="step-bar">2.6 <span class="step-title">&mdash; LLMOps concerns in the code</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Prompt templates are versioned artifacts</strong> (files in repo or a prompt registry), not inline f-strings scattered around. Log the prompt version used per request.</li>
+          <li><strong>Token accounting:</strong> count prompt + completion tokens, log per request, attribute cost per user/tenant.</li>
+          <li><strong>Semantic / exact cache</strong> for identical or near-identical (input + data) &rarr; response, in Redis, with TTL. Huge cost and latency win.</li>
+          <li><strong>Guardrails:</strong> PII redaction before sending to the model if required; output content filtering; jailbreak / prompt-injection mitigation on user input and on untrusted Data API content.</li>
+          <li><strong>Fallback model</strong> (cheaper/faster or alternate region) when the primary is unavailable or slow.</li>
+          <li><strong>Deterministic settings</strong> where possible (temperature, seed) for reproducibility and eval stability.</li>
+          <li>Set <code>max_tokens</code> explicitly to cap runaway cost/latency.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 2.7 -->
+    <div class="step-box">
+      <div class="step-bar">2.7 <span class="step-title">&mdash; Tests</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Unit tests with the LLM and Data API <strong>mocked</strong>.</li>
+          <li>Contract tests against a sandbox of the Data API.</li>
+          <li>A small <strong>evaluation suite</strong> (golden set of inputs &rarr; expected properties / LLM-as-judge / regex assertions) run in CI to catch prompt or model regressions.</li>
+          <li>Load test script (Locust / k6) reproducing the 70 RPS profile.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. CONTAINERIZE -->
+  <section id="container" class="mb-5">
+    <h2 class="section-title">3. Containerize</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Multi-stage build, non-root user, slim base, pinned by digest. Build only in CI &mdash; never from a laptop.</p>
+      </div>
+    </div>
+
+    <!-- 3.1 -->
+    <div class="step-box">
+      <div class="step-bar">3.1 <span class="step-title">&mdash; Dockerfile (multi-stage, non-root, slim)</span></div>
+      <div class="step-body">
+<pre><code class="language-dockerfile"># ---- builder ----
+FROM python:3.12-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+RUN pip install --no-cache-dir uv
+COPY pyproject.toml uv.lock ./
+RUN uv export --no-dev --format requirements-txt > req.txt && \
+    pip install --no-cache-dir --prefix=/install -r req.txt
+
+# ---- runtime ----
+FROM python:3.12-slim AS runtime
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+RUN groupadd -r app && useradd -r -g app app
+COPY --from=builder /install /usr/local
+WORKDIR /app
+COPY --chown=app:app ./app ./app
+USER app
+EXPOSE 8000
+# Gunicorn manages Uvicorn workers; tune workers to CPU limit (see notes)
+CMD ["gunicorn", "app.main:app", \
+     "-k", "uvicorn.workers.UvicornWorker", \
+     "-w", "2", "-b", "0.0.0.0:8000", \
+     "--timeout", "120", "--graceful-timeout", "90", \
+     "--max-requests", "2000", "--max-requests-jitter", "200"]
+</code></pre>
+        <p class="mb-1"><strong>Notes:</strong></p>
+        <ul class="mb-0">
+          <li><strong>Workers per pod:</strong> with 1 vCPU limit, use 1&ndash;2 Uvicorn workers per pod and scale pods, not workers. More predictable, simpler autoscaling. Alternatively run a single Uvicorn process and rely on async concurrency + HPA.</li>
+          <li><code>--max-requests</code> recycles workers to bound slow memory leaks.</li>
+          <li>Pin the base image by digest; rebuild weekly for CVE patches.</li>
+          <li>Distroless or Chainguard images are a good hardening step later.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 3.2 -->
+    <div class="step-box">
+      <div class="step-bar">3.2 <span class="step-title">&mdash; Image supply chain</span></div>
+      <div class="step-body">
+
+        <h5 class="fw-bold text-primary mt-0 mb-2">3.2.1 &nbsp;What "image supply chain" means</h5>
+        <p>The <strong>software supply chain</strong> is every input and every step between source code and the artifact running in production: your code, its dependencies (and <em>their</em> dependencies), the base image, the build tool, the machine that ran the build, the registry that stores the result, and the process that deploys it. Each link is a place where something wrong or malicious can be introduced &mdash; a backdoored dependency, a poisoned base image, a tampered build, a swapped image in the registry.</p>
+        <p><strong>Supply-chain security</strong> means being able to prove, for the exact image in production:</p>
+        <ul>
+          <li><strong>Provenance</strong> &mdash; which git commit produced it, on what machine, with which build steps.</li>
+          <li><strong>Integrity</strong> &mdash; it has not been altered since it was built (verified by a signature).</li>
+          <li><strong>Contents</strong> &mdash; every package and version inside it (an <strong>SBOM</strong>, Software Bill of Materials), so when a CVE lands you can answer "are we affected?" in minutes.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">3.2.2 &nbsp;What "build in CI only" means</h5>
+        <p>The container image that runs in staging or production is produced <strong>exclusively by an automated pipeline</strong> (GitHub Actions, Azure DevOps, etc.), never by a person running <code>docker build</code> and <code>docker push</code> on their workstation. Concretely:</p>
+        <ul>
+          <li>The pipeline is triggered by a <strong>git event</strong> (merge to <code>main</code>, or a tag).</li>
+          <li>It checks out <strong>one specific, immutable commit</strong> onto a <strong>clean, ephemeral runner</strong>.</li>
+          <li>It builds the image, tags it with the <strong>git SHA</strong>, runs the security gates, and pushes to <strong>ACR</strong>.</li>
+          <li>Deployment then references <strong>that SHA</strong> &mdash; the same bytes flow dev &rarr; staging &rarr; prod.</li>
+        </ul>
+        <p>Developers still build locally all day to test &mdash; that is fine. The rule is only that <strong>those local images never reach a registry or cluster that staging/prod use</strong>. It is enforced, not just agreed:</p>
+        <ul>
+          <li><strong>Registry:</strong> only the CI identity holds <code>AcrPush</code>; humans get <code>AcrPull</code> at most.</li>
+          <li><strong>Cluster:</strong> an admission policy (Ratify / Kyverno / Azure Policy) rejects any image that is not from your ACR <strong>and</strong> not signed by the CI identity.</li>
+          <li><strong>Repo:</strong> branch protection &mdash; no merge to <code>main</code> without review and green CI.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">3.2.3 &nbsp;Why never from a laptop</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Reason</th><th>What goes wrong with a laptop build</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Provenance</strong></td><td>CI builds from a known commit hash. A laptop can build from a dirty working tree &mdash; uncommitted edits, the wrong branch, a local patch &mdash; and nothing records what actually went in. You lose the ability to answer "what source is running in prod?"</td></tr>
+              <tr><td><strong>Reproducibility</strong></td><td>Laptops differ: OS, Docker version, <strong>CPU architecture (Apple Silicon <code>arm64</code> vs the cluster's <code>amd64</code>)</strong>, stale cached layers, an old local base image, different lockfile resolution, stray env vars. CI is one controlled environment, so every image is built the same way.</td></tr>
+              <tr><td><strong>Security &mdash; tampering</strong></td><td>A developer laptop is a soft target: malware, a compromised dev dependency, a stolen machine. An image built there could be trojaned and you would have no way to detect it. CI runs on hardened, ephemeral infrastructure that is wiped after each run.</td></tr>
+              <tr><td><strong>Security &mdash; credentials</strong></td><td>Pushing to a prod registry from a laptop requires <strong>long-lived registry credentials sitting on disk</strong> &mdash; which leak, get committed to git, or get phished. CI uses <strong>short-lived, federated credentials</strong> (OIDC &rarr; managed identity), no static secrets, centrally revocable.</td></tr>
+              <tr><td><strong>Bypassed gates</strong></td><td>The vulnerability scan, SBOM generation, image signing, secret scanning, and policy checks all live in the pipeline. A laptop <code>docker push</code> <strong>skips every one of them</strong>.</td></tr>
+              <tr><td><strong>Auditability / compliance</strong></td><td>Every prod artifact needs a paper trail: which PR, which approver, which commit, which pipeline run, which tests and scans passed. SOC 2 / ISO 27001 / FedRAMP require it, and so does incident response. "Someone built it on their laptop last Tuesday" fails both.</td></tr>
+              <tr><td><strong>No hotfix drift</strong></td><td>The classic incident: prod breaks, someone builds a quick fix locally and pushes straight to prod. Now prod runs code that is on no branch and no one reviewed &mdash; and the next real deploy silently reverts it. CI-only forces every fix through git.</td></tr>
+              <tr><td><strong>Bus factor</strong></td><td>If deploys depend on one engineer's laptop setup, you cannot ship when they are on holiday or they leave. CI is the shared, documented, repeatable process.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">3.2.4 &nbsp;What good looks like</h5>
+<pre><code class="language-text">git push -&gt; PR -&gt; review + CI checks -&gt; merge to main
+  |- CI on a clean ephemeral runner:
+  |    1. checkout exact commit SHA
+  |    2. docker build -&gt; tag = &lt;git-sha&gt;   (never "latest")
+  |    3. Trivy scan            -&gt; fail build on HIGH/CRITICAL
+  |    4. generate SBOM (Syft)  -&gt; store as build artifact
+  |    5. cosign sign           -&gt; using CI's federated identity (no static key)
+  |    6. push image + SBOM + signature to ACR
+  |- GitOps (Argo/Flux) promotes &lt;git-sha&gt; dev -&gt; staging -&gt; prod
+  |- Cluster admission controller: REJECT any image not in ACR or not CI-signed
+</code></pre>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">3.2.5 &nbsp;The rest of the checklist</h5>
+        <ul class="checklist mb-0">
+          <li><strong>Scan</strong> the image (Trivy / Microsoft Defender for Containers) &mdash; fail the build on HIGH/CRITICAL; re-scan on a schedule since new CVEs are disclosed against images that have not changed.</li>
+          <li><strong>Sign</strong> images (Cosign / Notation) and <strong>enforce</strong> with an admission policy so an unsigned or third-party image cannot run.</li>
+          <li>Generate and retain an <strong>SBOM</strong> per image (Syft / Docker <code>sbom</code>), so a future CVE query is a lookup, not an investigation.</li>
+          <li>Push to <strong>Azure Container Registry (ACR)</strong> with <strong>immutable tags = git SHA</strong> (enable tag immutability on the repo); keep the last N images so rollback is instant.</li>
+          <li>Pin the <strong>base image by digest</strong>, and rebuild on a schedule (e.g. weekly) to pick up base-OS security patches even when app code is unchanged.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. INFRA -->
+  <section id="infra" class="mb-5">
+    <h2 class="section-title">4. Provision Azure Infrastructure (IaC)</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Everything below as <strong>Terraform or Bicep</strong>, in a repo, applied by a pipeline. No portal click-ops for prod.</p>
+      </div>
+    </div>
+
+    <!-- 4.1 -->
+    <div class="step-box">
+      <div class="step-bar">4.1 <span class="step-title">&mdash; Core resources</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Resource</th><th>Purpose</th><th>Key settings</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Resource Groups</strong></td><td>Separate per env</td><td><code>rg-ragapp-prod</code> etc.</td></tr>
+              <tr><td><strong>VNet + subnets</strong></td><td>Private networking</td><td>separate subnets for AKS nodes, pods (Azure CNI), App Gateway, private endpoints</td></tr>
+              <tr><td><strong>AKS cluster</strong></td><td>Runtime</td><td>see 4.2</td></tr>
+              <tr><td><strong>Azure Container Registry</strong></td><td>Images</td><td>Premium (private endpoints, geo-replication, content trust); AKS pulls via managed identity / <code>--attach-acr</code></td></tr>
+              <tr><td><strong>Azure Key Vault</strong></td><td>Secrets</td><td>RBAC mode, purge protection, private endpoint; accessed via Workload Identity + CSI Secret Store driver</td></tr>
+              <tr><td><strong>Azure OpenAI</strong></td><td>LLM</td><td>dedicated deployments; PTU + PAYG; private endpoint; consider 2 regions</td></tr>
+              <tr><td><strong>Redis</strong> (Azure Managed Redis / Cache for Redis)</td><td>cache, rate limiting, idempotency keys</td><td>Standard/Premium tier, zone-redundant, private endpoint</td></tr>
+              <tr><td><strong>PostgreSQL Flexible Server</strong> or <strong>Cosmos DB</strong></td><td>history, audit, usage/cost records</td><td>HA (zone-redundant), private endpoint, automated backups</td></tr>
+              <tr><td><strong>Application Gateway (WAF v2)</strong> or <strong>Azure Front Door</strong></td><td>Ingress, TLS, WAF, rate limiting</td><td>WAF in Prevention mode; OWASP ruleset; DDoS protection</td></tr>
+              <tr><td><strong>Log Analytics Workspace</strong></td><td>Logs, Container Insights</td><td>retention 30&ndash;90 d</td></tr>
+              <tr><td><strong>Azure Monitor / Managed Prometheus + Managed Grafana</strong></td><td>Metrics, dashboards</td><td></td></tr>
+              <tr><td><strong>Application Insights</strong></td><td>APM, distributed tracing</td><td>OTel export</td></tr>
+              <tr><td><strong>Managed Identities</strong></td><td>Passwordless auth to ACR, Key Vault, OpenAI, DB</td><td>one per workload</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4.2 -->
+    <div class="step-box">
+      <div class="step-bar">4.2 <span class="step-title">&mdash; AKS cluster configuration</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Kubernetes version:</strong> current stable minus one; enable <strong>auto-upgrade</strong> (stable channel) with a maintenance window.</li>
+          <li><strong>Node pools:</strong>
+            <ul class="checklist">
+              <li><code>system</code> pool: 3 nodes, <code>Standard_D4s_v5</code>, tainted <code>CriticalAddonsOnly</code>, for CoreDNS / metrics-server / ingress controllers.</li>
+              <li><code>app</code> pool: user workloads, <code>Standard_D4s_v5</code> or <code>D8s_v5</code>, <strong>autoscaler</strong> min 3 / max 12, spread across <strong>3 availability zones</strong>.</li>
+              <li>(Optional) <code>spot</code> pool for non-critical batch / eval jobs.</li>
+            </ul>
+          </li>
+          <li><strong>Networking:</strong> Azure CNI Overlay (or CNI + Cilium), <strong>Network Policy</strong> enabled, <code>Standard</code> load balancer, outbound via <strong>NAT Gateway</strong> (stable egress IP for the Data API allowlist).</li>
+          <li><strong>Private cluster</strong> API server (or authorized IP ranges), Entra ID + Kubernetes RBAC for <code>kubectl</code> access, local accounts disabled.</li>
+          <li><strong>Add-ons:</strong> Workload Identity + OIDC issuer, Key Vault CSI driver, Azure Policy for AKS, Container Insights, Managed Prometheus, Image Cleaner, KEDA, (optionally App Routing / managed NGINX).</li>
+          <li><strong>Defender for Containers</strong> enabled.</li>
+          <li><strong>Cluster autoscaler</strong> + <strong>pod disruption budgets</strong> so scale-down and upgrades don't take the app below quorum.</li>
+          <li>Uptime SLA (Standard tier) enabled for the control plane.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. K8S -->
+  <section id="k8s" class="mb-5">
+    <h2 class="section-title">5. Kubernetes Workload Manifests</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Package as a <strong>Helm chart</strong> (or Kustomize overlays) per environment.</p>
+      </div>
+    </div>
+
+    <!-- 5.1 -->
+    <div class="step-box">
+      <div class="step-bar">5.1 <span class="step-title">&mdash; Deployment (essentials)</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ragapp
+spec:
+  replicas: 8                      # HPA overrides; keep a sane floor
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 25%, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: ragapp, azure.workload.identity/use: "true" }
+    spec:
+      serviceAccountName: ragapp-wi          # federated to a managed identity
+      terminationGracePeriodSeconds: 120     # > max request latency
+      topologySpreadConstraints:             # spread across zones & nodes
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: ragapp } }
+      containers:
+        - name: ragapp
+          image: &lt;acr&gt;.azurecr.io/ragapp:&lt;git-sha&gt;
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: ragapp-config }
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom: { secretKeyRef: { name: ragapp-secrets, key: openai-api-key } }
+          resources:
+            requests: { cpu: "500m", memory: "512Mi" }
+            limits:   { cpu: "1500m", memory: "1Gi" }
+          startupProbe:
+            httpGet: { path: /healthz/startup, port: 8000 }
+            failureThreshold: 30
+            periodSeconds: 2
+          livenessProbe:
+            httpGet: { path: /healthz/live, port: 8000 }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /healthz/ready, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop: { exec: { command: ["sleep", "10"] } }  # let LB deregister
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 5.2 -->
+    <div class="step-box">
+      <div class="step-bar">5.2 <span class="step-title">&mdash; Supporting objects</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Service</strong> (ClusterIP) + <strong>Ingress</strong> (App Gateway Ingress Controller or managed NGINX) with TLS from <strong>cert-manager</strong> (Let's Encrypt) or an Azure-managed cert.</li>
+          <li><strong>HorizontalPodAutoscaler</strong> &mdash; scale on a <strong>custom metric</strong> that reflects saturation, not just CPU (CPU is low for I/O-bound apps):
+            <ul>
+              <li>Primary: <code>in_flight_requests</code> per pod, or RPS per pod, via Prometheus Adapter / KEDA.</li>
+              <li>Secondary: CPU 70%.</li>
+              <li><code>minReplicas: 8</code>, <code>maxReplicas: 30</code>, scale-up fast, scale-down slow (<code>stabilizationWindowSeconds: 300</code>).</li>
+            </ul>
+          </li>
+          <li><strong>KEDA</strong> ScaledObject if you add a queue (scale on Redis / Service Bus queue length).</li>
+          <li><strong>PodDisruptionBudget</strong> <code>minAvailable: 75%</code>.</li>
+          <li><strong>NetworkPolicy</strong> &mdash; default-deny; allow egress only to Redis, DB, Azure OpenAI, Data API, DNS.</li>
+          <li><strong>ResourceQuota</strong> / <strong>LimitRange</strong> per namespace.</li>
+          <li><strong>ConfigMap</strong> for non-secret config; <strong>SecretProviderClass</strong> (Key Vault CSI) for secrets, synced to a K8s Secret for <code>envFrom</code>.</li>
+          <li><strong>ServiceAccount</strong> federated with Workload Identity (no secrets on disk).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 5.3 -->
+    <div class="step-box">
+      <div class="step-bar">5.3 <span class="step-title">&mdash; Pin down cluster-wide policy</span></div>
+      <div class="step-body">
+        <p class="mb-0">Azure Policy / Gatekeeper / Kyverno: enforce non-root, resource limits, signed images, no <code>latest</code> tag, allowed registries = ACR only.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. SCALING -->
+  <section id="scaling" class="mb-5">
+    <h2 class="section-title">6. Scaling &amp; Performance for 1,000 Concurrent Users</h2>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Load test before go-live.</strong> Run k6/Locust at 1&times;, 2&times;, 3&times; expected peak. Record p50/p95/p99, error rate, pod count, LLM 429 rate, and cost per 1k requests. Find the breaking point and set alerts below it.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">6.1 <span class="step-title">&mdash; The levers, layer by layer</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Layer</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Pods</strong></td><td>HPA on in-flight/RPS; floor 8, ceiling 30; cluster autoscaler for nodes</td></tr>
+              <tr><td><strong>Async concurrency</strong></td><td>One async worker serves dozens of I/O-bound requests; verify with load test where the cliff is</td></tr>
+              <tr><td><strong>Connection pools</strong></td><td>Size <code>httpx</code> / DB pools so <code>pods &times; pool_size</code> stays under downstream limits</td></tr>
+              <tr><td><strong>Timeouts</strong></td><td>Aggressive read timeout on the LLM call (e.g. 60 s) + client-side overall deadline</td></tr>
+              <tr><td><strong>Caching</strong></td><td>Redis: exact-match response cache (input+data hash), Data API response cache, embedding cache; target 20&ndash;40% hit rate</td></tr>
+              <tr><td><strong>Rate limiting</strong></td><td>Per-user and global token-bucket at ingress (WAF) and in-app (Redis) to protect the LLM quota and control cost</td></tr>
+              <tr><td><strong>Load shedding</strong></td><td>Return 429 with <code>Retry-After</code> when the in-app concurrency semaphore to the LLM is saturated &mdash; better than timing out</td></tr>
+              <tr><td><strong>Queue (optional)</strong></td><td>For non-interactive requests, push to Service Bus / Redis Stream and process with KEDA-scaled workers; return a job id</td></tr>
+              <tr><td><strong>LLM capacity</strong></td><td>PTU for baseline + PAYG spillover; multi-region deployments behind APIM or client LB; retry/backoff on 429</td></tr>
+              <tr><td><strong>Streaming</strong></td><td>Stream tokens to the client to cut perceived latency and connection hold time</td></tr>
+              <tr><td><strong>CDN / Front Door</strong></td><td>Cache static assets; terminate TLS at the edge; global anycast</td></tr>
+              <tr><td><strong>Keep-alive</strong></td><td>Enable HTTP keep-alive between ingress&rarr;pods and pods&rarr;providers</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. OBSERVABILITY -->
+  <section id="observability" class="mb-5">
+    <h2 class="section-title">7. Observability</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Three signals &mdash; metrics, logs, traces &mdash; plus LLM-specific business metrics (tokens and dollars per request).</p>
+      </div>
+    </div>
+
+    <!-- 7.1 -->
+    <div class="step-box">
+      <div class="step-bar">7.1 <span class="step-title">&mdash; The three signals</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Metrics</strong> (Managed Prometheus &rarr; Managed Grafana):
+            <ul>
+              <li>RED: Request rate, Error rate, Duration (p50/p95/p99) per route.</li>
+              <li>Saturation: in-flight requests, pod CPU/mem, HPA replica count, event-loop lag.</li>
+              <li>Downstream: Data API latency/errors, LLM latency/errors/429s.</li>
+              <li><strong>Business / LLM:</strong> tokens per request (prompt/completion), <strong>$ cost per request and per user</strong>, cache hit rate, prompt version distribution, fallback-model rate.</li>
+            </ul>
+          </li>
+          <li><strong>Logs</strong> (Container Insights / Log Analytics): structured JSON, correlation id, no secrets, no full PII. Sample verbose logs; keep all errors.</li>
+          <li><strong>Traces</strong> (OpenTelemetry &rarr; Application Insights): span the whole request &mdash; <code>receive &rarr; data API call &rarr; prompt build &rarr; LLM call &rarr; format &rarr; respond</code>. This is how you find which hop is slow.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7.2 -->
+    <div class="step-box">
+      <div class="step-bar">7.2 <span class="step-title">&mdash; Alerts (Azure Monitor / Alertmanager)</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li>p95 latency &gt; threshold for 5 min.</li>
+          <li>5xx rate &gt; 1%.</li>
+          <li>Readiness failures / crash-looping pods.</li>
+          <li>LLM 429 rate &gt; X% (quota pressure).</li>
+          <li>Data API error rate spike.</li>
+          <li>HPA at max replicas for &gt; 10 min (need higher ceiling or more nodes).</li>
+          <li>Daily LLM spend &gt; budget; anomalous per-user token usage.</li>
+          <li>Certificate expiry &lt; 21 days.</li>
+          <li>Node pool near capacity; PVC/Redis/DB near limits.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7.3 -->
+    <div class="step-box">
+      <div class="step-bar">7.3 <span class="step-title">&mdash; Dashboards</span></div>
+      <div class="step-body">
+        <p class="mb-0">Golden-signals dashboard, LLM cost/token dashboard, capacity dashboard (replicas vs nodes vs quota), dependency health dashboard.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. CI/CD -->
+  <section id="cicd" class="mb-5">
+    <h2 class="section-title">8. CI/CD</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">GitOps-driven, progressive delivery, sub-5-minute rollback.</p>
+      </div>
+    </div>
+
+    <!-- 8.1 -->
+    <div class="step-box">
+      <div class="step-bar">8.1 <span class="step-title">&mdash; CI (on PR)</span></div>
+      <div class="step-body">
+        <ol class="mb-0">
+          <li>Lint + type check (ruff, mypy).</li>
+          <li>Unit tests + coverage gate.</li>
+          <li><strong>Prompt/eval suite</strong> on the golden set &mdash; fail on regression.</li>
+          <li>Build image, generate SBOM, <strong>Trivy scan</strong> (fail on HIGH/CRITICAL).</li>
+          <li>Push to ACR tagged with git SHA; <strong>sign</strong> with Cosign.</li>
+          <li><code>helm lint</code> + <code>helm template | kubeconform</code>; policy check (Conftest/Kyverno).</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- 8.2 -->
+    <div class="step-box">
+      <div class="step-bar">8.2 <span class="step-title">&mdash; CD &mdash; GitOps preferred</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Argo CD</strong> or <strong>Flux</strong> watching an env repo; image tag bump via PR.</li>
+          <li>Promotion path: <code>dev</code> (auto) &rarr; <code>staging</code> (auto + smoke + load test) &rarr; <code>prod</code> (manual approval).</li>
+          <li><strong>Progressive delivery:</strong> Argo Rollouts / Flagger canary &mdash; shift 5% &rarr; 25% &rarr; 50% &rarr; 100% while watching error rate and latency; auto-rollback on breach.</li>
+          <li>DB migrations as a pre-deploy <strong>Job</strong> / init container, backward-compatible (expand-contract).</li>
+          <li>Post-deploy smoke test hitting <code>/healthz/ready</code> and one real (mocked-downstream) request.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 8.3 -->
+    <div class="step-box">
+      <div class="step-bar">8.3 <span class="step-title">&mdash; Rollback</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><code>helm rollback</code> / Argo rollback to previous SHA in &lt; 5 min.</li>
+          <li>Keep last N images in ACR; never delete the running one.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. GITHUB + JENKINS -->
+  <section id="delivery" class="mb-5">
+    <h2 class="section-title">9. GitHub Best Practices &amp; the Jenkins Promotion Pipeline</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Section 8 is the <em>what</em> of CI/CD. This section is the <em>how</em> on a concrete stack: <strong>GitHub</strong> for source, review, and policy; <strong>Jenkins</strong> for the build-and-promote pipeline. If you use GitHub Actions or Azure DevOps instead, the stage list is identical &mdash; only the syntax changes.</p>
+      </div>
+    </div>
+
+    <!-- 9.1 -->
+    <div class="step-box">
+      <div class="step-bar">9.1 <span class="step-title">&mdash; Repository layout</span></div>
+      <div class="step-body">
+        <p>Three repos (or three top-level folders in a monorepo) with different access and review rules:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Repo</th><th>Holds</th><th>Who approves changes</th></tr></thead>
+            <tbody>
+              <tr><td><code>ragapp</code> (application)</td><td>app source, <code>Dockerfile</code>, <code>Jenkinsfile</code>, unit/eval tests, the Helm chart</td><td>app engineers</td></tr>
+              <tr><td><code>ragapp-deploy</code> (GitOps / env)</td><td>per-env Helm values, image tags, Argo CD <code>Application</code> manifests</td><td>platform + release approvers</td></tr>
+              <tr><td><code>ragapp-infra</code></td><td>Terraform / Bicep for AKS, ACR, Key Vault, OpenAI, networking</td><td>platform / security</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0">Keeping deploy config in its own repo makes a <strong>promotion just a commit that bumps an image tag</strong> &mdash; reviewable, revertible, and the single source of truth for "what is running where."</p>
+      </div>
+    </div>
+
+    <!-- 9.2 -->
+    <div class="step-box">
+      <div class="step-bar">9.2 <span class="step-title">&mdash; Branching &amp; release model</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Trunk-based development.</strong> Short-lived feature branches off <code>main</code>, merged via PR within a day or two. <code>main</code> is always releasable.</li>
+          <li><strong>No long-lived <code>release/*</code> branches.</strong> Promotion moves an immutable artifact through environments; it is not a branch operation.</li>
+          <li><strong>Tag releases</strong> on <code>main</code> (<code>v1.4.0</code>, semver) for readable history; the deployable identity is still the <strong>git SHA / image digest</strong>.</li>
+          <li><strong>Hotfix</strong> = a normal short branch off <code>main</code> + fast-tracked PR. Never patch a running environment directly.</li>
+          <li><strong>Squash-merge</strong> so <code>main</code> history stays linear and each commit is one reviewed change.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.3 -->
+    <div class="step-box">
+      <div class="step-bar">9.3 <span class="step-title">&mdash; Branch protection rules on <code>main</code></span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Require a <strong>pull request</strong> before merging; <strong>&ge; 1&ndash;2 approvals</strong>; dismiss stale approvals on new commits.</li>
+          <li>Require review from <strong>CODEOWNERS</strong> for sensitive paths (<code>/helm</code>, <code>/prompts</code>, <code>/infra</code>, <code>Jenkinsfile</code>, <code>Dockerfile</code>).</li>
+          <li>Require <strong>status checks to pass</strong> &mdash; CI build, unit tests, eval suite, Trivy scan, <code>helm lint</code>, policy check &mdash; and require the branch to be <strong>up to date</strong> first.</li>
+          <li>Require <strong>linear history</strong> (squash or rebase only).</li>
+          <li>Require <strong>signed commits</strong> (GPG/SSH), shown as <em>Verified</em>.</li>
+          <li>Require <strong>conversation resolution</strong> before merge.</li>
+          <li><strong>Block force-pushes</strong> and branch deletion.</li>
+          <li><strong>Include administrators</strong> in every rule above.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.4 -->
+    <div class="step-box">
+      <div class="step-bar">9.4 <span class="step-title">&mdash; Repository hygiene</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong><code>CODEOWNERS</code></strong>, PR template, <code>CONTRIBUTING.md</code>, <code>SECURITY.md</code>, <code>README</code>, <code>LICENSE</code>.</li>
+          <li><strong>Secret scanning + push protection</strong> on (GitHub Advanced Security), plus a <code>gitleaks</code> / <code>detect-secrets</code> pre-commit hook so a secret never reaches a commit.</li>
+          <li><strong>Dependabot / Renovate</strong> for Python deps, the Docker base image, GitHub Actions, and Jenkins shared-library pins &mdash; grouped, auto-merged on green CI for patch bumps.</li>
+          <li><strong>Pre-commit hooks:</strong> <code>ruff</code>, <code>mypy</code>, <code>hadolint</code> (Dockerfile), <code>conftest</code> (policy), <code>detect-secrets</code>.</li>
+          <li><strong>Conventional Commits</strong> so a changelog and version bump can be generated.</li>
+          <li><strong>GitHub Environments</strong> (<code>dev</code>, <code>staging</code>, <code>prod</code>) with required reviewers and wait timers &mdash; used for deployment approvals and to scope environment secrets.</li>
+          <li>Branch-protection and repo settings themselves managed as code (Terraform GitHub provider / <code>safe-settings</code>) so they cannot be quietly weakened.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.5 -->
+    <div class="step-box">
+      <div class="step-bar">9.5 <span class="step-title">&mdash; Credentials: GitHub &#8644; Jenkins &#8644; Azure</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Jenkins &rarr; Azure:</strong> OIDC <strong>workload-identity federation</strong> to an Entra app / user-assigned managed identity &mdash; Jenkins exchanges a short-lived job token for an Azure token. <strong>No client secret on disk.</strong> The identity has only <code>AcrPush</code> on ACR and <code>Contributor</code> scoped to the app's resource group / namespace.</li>
+          <li><strong>Jenkins &rarr; GitHub:</strong> a <strong>GitHub App</strong> (not a personal token) installed on the org, granting only <em>Contents: read</em>, <em>Checks: write</em>, <em>Statuses: write</em>, <em>Pull requests: write</em>. Short-lived installation tokens.</li>
+          <li><strong>Jenkins secret storage:</strong> the <strong>HashiCorp Vault</strong> or <strong>Azure Key Vault</strong> plugin, or at minimum <strong>folder-scoped</strong> Jenkins credentials with masking; never global, never inline in a <code>Jenkinsfile</code>.</li>
+          <li><strong>Rotate</strong> everything on a schedule; audit credential use (audit-trail plugin).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.6 -->
+    <div class="step-box">
+      <div class="step-bar">9.6 <span class="step-title">&mdash; Jenkins platform setup</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Controller runs in Kubernetes</strong>; <strong>agents are ephemeral pods</strong> (Kubernetes plugin) &mdash; a fresh pod per build, torn down after. No static, mutable agents.</li>
+          <li><strong>Configuration as Code (JCasC)</strong> &mdash; the entire Jenkins config in git, applied on startup. No click-ops.</li>
+          <li><strong>Multibranch Pipeline</strong> (or Job DSL) pointed at the GitHub org &mdash; auto-discovers branches and PRs and runs the repo's <code>Jenkinsfile</code>.</li>
+          <li>Build images <strong>in-cluster with Kaniko or Buildah</strong> (rootless, no Docker socket).</li>
+          <li><strong>Shared pipeline library</strong> (<code>@Library</code>) holding reusable <code>build</code> / <code>scan</code> / <code>sign</code> / <code>promote</code> steps so each service's <code>Jenkinsfile</code> stays ~30 lines.</li>
+          <li>Plugins: Kubernetes, Pipeline, GitHub Branch Source, Credentials Binding, Lockable Resources, Pipeline Utility Steps, HTML Publisher, Blue Ocean / stage view.</li>
+          <li>GitHub <strong>webhook</strong> (via the GitHub App) triggers builds; Jenkins reports back a <strong>check run</strong> per stage.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.7 -->
+    <div class="step-box">
+      <div class="step-bar">9.7 <span class="step-title">&mdash; CI stages (on every PR)</span></div>
+      <div class="step-body">
+        <p>Same gates as &sect;8.1, expressed as pipeline stages:</p>
+        <ol>
+          <li><strong>Checkout</strong> the exact commit.</li>
+          <li><strong>Lint &amp; type-check</strong> &mdash; <code>ruff</code>, <code>mypy</code>, <code>hadolint</code>.</li>
+          <li><strong>Unit tests</strong> + coverage gate (fail under threshold).</li>
+          <li><strong>Eval suite</strong> on the golden prompt set &mdash; fail on regression.</li>
+          <li><strong>Build</strong> the image with Kaniko, tag <code>=&lt;git-sha&gt;</code> (no push on PRs, or a throwaway <code>pr-&lt;n&gt;</code> tag).</li>
+          <li><strong>Scan</strong> with Trivy &mdash; fail on HIGH/CRITICAL.</li>
+          <li><strong>Helm</strong> <code>lint</code> + <code>template | kubeconform</code> + <code>conftest</code> policy.</li>
+        </ol>
+        <p class="mb-0">The PR stays red until all pass; branch protection blocks the merge.</p>
+      </div>
+    </div>
+
+    <!-- 9.8 -->
+    <div class="step-box">
+      <div class="step-bar">9.8 <span class="step-title">&mdash; CD / promotion stages (on merge to <code>main</code>)</span></div>
+      <div class="step-body">
+        <p>The <strong>same image digest</strong>, built once, is promoted through environments &mdash; never rebuilt per environment.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Stage</th><th>Trigger</th><th>Gate</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Build &amp; publish</strong></td><td>merge to <code>main</code></td><td>CI green</td><td>Kaniko build, Trivy, Syft SBOM, Cosign sign, push to ACR as <code>&lt;git-sha&gt;</code></td></tr>
+              <tr><td><strong>Deploy dev</strong></td><td>automatic</td><td>&mdash;</td><td>commit new tag to <code>ragapp-deploy/dev</code> &rarr; Argo syncs (or <code>helm upgrade</code>)</td></tr>
+              <tr><td><strong>Smoke dev</strong></td><td>automatic</td><td>&mdash;</td><td>hit <code>/healthz/ready</code> + one canned request; fail &rarr; stop</td></tr>
+              <tr><td><strong>Deploy staging</strong></td><td>automatic</td><td>dev smoke green</td><td>bump tag in <code>ragapp-deploy/staging</code></td></tr>
+              <tr><td><strong>Test staging</strong></td><td>automatic</td><td>&mdash;</td><td>integration tests + k6 load test at 2&ndash;3&times; peak + canary rehearsal</td></tr>
+              <tr><td><strong>Promote prod</strong></td><td><strong>manual <code>input</code></strong></td><td>staging healthy &ge; <em>N</em> h, not in a freeze window</td><td>approver from <code>release-approvers</code> clicks <em>Deploy</em></td></tr>
+              <tr><td><strong>Canary prod</strong></td><td>auto after approval</td><td>&mdash;</td><td>Argo Rollouts / Flagger: 5 &rarr; 25 &rarr; 50 &rarr; 100% watching p95 + 5xx</td></tr>
+              <tr><td><strong>Verify / auto-rollback</strong></td><td>automatic</td><td>SLO metrics</td><td>breach &rarr; Rollouts aborts and reverts; Jenkins run marked failed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-1"><strong>Two ways Jenkins can deploy</strong> &mdash; pick one and be consistent:</p>
+        <ul class="mb-0">
+          <li><strong>(A) GitOps (preferred):</strong> Jenkins only <strong>commits an image-tag bump</strong> to <code>ragapp-deploy</code>; <strong>Argo CD</strong> does the actual apply. Jenkins then runs the post-deploy tests. Cluster credentials never leave Argo.</li>
+          <li><strong>(B) Push-based:</strong> Jenkins runs <code>helm upgrade --atomic</code> directly against each cluster. Simpler to start, but Jenkins then holds kubeconfig for prod &mdash; lock it down hard.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 9.9 -->
+    <div class="step-box">
+      <div class="step-bar">9.9 <span class="step-title">&mdash; <code>Jenkinsfile</code> skeleton (declarative, GitOps promotion)</span></div>
+      <div class="step-body">
+<pre><code class="language-groovy">@Library('mlops-shared') _
+
+pipeline {
+  agent {
+    kubernetes {
+      yaml libraryResource('agents/build-pod.yaml')   // kaniko + trivy + cosign + helm + az
+    }
+  }
+
+  options {
+    timeout(time: 60, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '50'))
+  }
+
+  environment {
+    ACR         = 'ragappprod.azurecr.io'
+    IMAGE       = "${ACR}/ragapp"
+    TAG         = "${env.GIT_COMMIT.take(12)}"
+    DEPLOY_REPO = 'git@github.com:acme/ragapp-deploy.git'
+  }
+
+  stages {
+
+    stage('Test') {
+      steps {
+        container('build') {
+          sh 'ruff check . &amp;&amp; mypy app &amp;&amp; hadolint Dockerfile'
+          sh 'pytest --cov=app --cov-fail-under=80'
+          sh 'pytest tests/eval --maxfail=1'                 // golden-set eval
+        }
+      }
+    }
+
+    stage('Build, scan, sign &amp; push') {
+      when { branch 'main' }
+      steps {
+        container('kaniko') {
+          sh "/kaniko/executor --dockerfile Dockerfile --context . " +
+             "--destination ${IMAGE}:${TAG} --reproducible"
+        }
+        container('build') {
+          sh "trivy image --exit-code 1 --severity HIGH,CRITICAL ${IMAGE}:${TAG}"
+          sh "syft ${IMAGE}:${TAG} -o spdx-json &gt; sbom-${TAG}.json"
+          withCredentials([azureFederatedToken()]) {         // OIDC, no static secret
+            sh "cosign sign --yes ${IMAGE}:${TAG}"
+            sh "cosign attest --yes --predicate sbom-${TAG}.json --type spdxjson ${IMAGE}:${TAG}"
+          }
+        }
+        archiveArtifacts "sbom-${TAG}.json"
+      }
+    }
+
+    stage('Deploy dev')     { when { branch 'main' } steps { promote('dev', TAG) } }
+    stage('Smoke dev')      { when { branch 'main' } steps { sh './ci/smoke.sh https://dev.ragapp.internal' } }
+    stage('Deploy staging') { when { branch 'main' } steps { promote('staging', TAG) } }
+
+    stage('Test staging') {
+      when { branch 'main' }
+      steps {
+        sh './ci/integration.sh https://staging.ragapp.internal'
+        sh 'k6 run --vus 300 --duration 15m ci/load.js'
+      }
+    }
+
+    stage('Promote to prod') {
+      when { branch 'main' }
+      steps {
+        lock(resource: 'deploy-prod') {                       // no concurrent prod deploys
+          timeout(time: 24, unit: 'HOURS') {
+            input message: "Promote ${TAG} to PRODUCTION?",
+                  submitter: 'release-approvers',
+                  ok: 'Deploy'
+          }
+          freezeWindowGuard()                                 // block Fri / incident / change-freeze
+          promote('prod', TAG)                                // canary handled by Argo Rollouts
+        }
+      }
+    }
+
+    stage('Verify prod') {
+      when { branch 'main' }
+      steps { sh './ci/verify-slo.sh https://ragapp.example.com' }   // fail -&gt; Rollouts auto-aborts
+    }
+  }
+
+  post {
+    always  { publishHTML(target: [reportDir: 'reports', reportFiles: 'index.html', reportName: 'Test report']) }
+    success { slackSend channel: '#deploys', message: "OK ${TAG} -&gt; prod" }
+    failure { slackSend channel: '#deploys', message: "FAILED ${env.JOB_NAME} #${env.BUILD_NUMBER}" }
+  }
+}
+</code></pre>
+        <p class="mb-0"><code>promote(env, tag)</code> (in the shared library) clones <code>ragapp-deploy</code>, updates <code>values-&lt;env&gt;.yaml</code> with the new tag, commits, and pushes &mdash; Argo CD does the rest.</p>
+      </div>
+    </div>
+
+    <!-- 9.10 -->
+    <div class="step-box">
+      <div class="step-bar">9.10 <span class="step-title">&mdash; Promotion guardrails</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong><code>lock('deploy-&lt;env&gt;')</code></strong> (Lockable Resources) &mdash; one deploy per environment at a time.</li>
+          <li><strong><code>input</code> with <code>submitter</code></strong> restricted to a group; <strong>timeout</strong> so stale approvals expire.</li>
+          <li><strong>Freeze windows</strong> &mdash; a shared-library check that fails the stage on Fridays, during an active incident, or a declared change freeze.</li>
+          <li><strong>"Bake time"</strong> &mdash; prod promotion blocked until staging has run the release healthily for <em>N</em> hours.</li>
+          <li><strong>Deployment record</strong> &mdash; annotate the namespace and post a Grafana / App Insights annotation with the SHA, approver, and timestamp.</li>
+          <li><strong>Automated post-deploy verification</strong> with <strong>auto-rollback</strong> (Argo Rollouts analysis, or a Jenkins gate that triggers <code>helm rollback</code>).</li>
+          <li><strong>Same artifact only</strong> &mdash; fail the pipeline if the digest promoted to prod differs from the one tested in staging.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. SECURITY -->
+  <section id="security" class="mb-5">
+    <h2 class="section-title">10. Security</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">Private networking, passwordless identity, hardened pods, a clean supply chain, and prompt-injection defenses &mdash; treat both user input and third-party data-API content as untrusted.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">&mdash; Controls</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Network:</strong> private endpoints for ACR, Key Vault, OpenAI, Redis, DB; NSGs; default-deny NetworkPolicy; WAF in Prevention mode; DDoS Protection Standard; stable egress IP via NAT Gateway for the Data API allowlist.</li>
+          <li><strong>Identity:</strong> Entra ID Workload Identity for all Azure access &mdash; <strong>no static keys in the cluster</strong>. Managed identity for ACR pull. RBAC least-privilege on the cluster and on Azure resources.</li>
+          <li><strong>Secrets:</strong> Key Vault + CSI driver; rotation policy; audit access; the OpenAI key and Data API key never logged or echoed in errors.</li>
+          <li><strong>Pod hardening:</strong> non-root, read-only rootfs, drop all caps, seccomp <code>RuntimeDefault</code>, no host mounts, Pod Security Admission <code>restricted</code>.</li>
+          <li><strong>Supply chain:</strong> signed images enforced by admission controller; allowed registry = ACR only; base image patching cadence; Dependabot/Renovate.</li>
+          <li><strong>App:</strong> input validation, output encoding, <strong>prompt-injection defenses</strong> (system prompt hardening; don't let the model trigger tools/actions without guardrails), PII handling per compliance, rate limiting, request size caps.</li>
+          <li><strong>Data:</strong> encryption at rest (default) and in transit (TLS 1.2+ everywhere); retention &amp; deletion policy for prompts/responses/PII; prefer <strong>Azure OpenAI</strong> (does not train on your data) over public OpenAI for compliance.</li>
+          <li><strong>Auth:</strong> real user authentication (Entra ID / OAuth2 / API keys per client) on the API &mdash; not an open endpoint for 1,000 users.</li>
+          <li><strong>Audit:</strong> who asked what, when; immutable audit log; Defender for Cloud recommendations triaged.</li>
+          <li>Periodic <strong>pen test</strong> and dependency/CVE review.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. RELIABILITY -->
+  <section id="reliability" class="mb-5">
+    <h2 class="section-title">11. Reliability, HA, and DR</h2>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <p class="mb-0">Multi-AZ by default; IaC + GitOps make a region rebuild possible; runbooks tested in a game-day.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">&mdash; Practices</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Multi-AZ:</strong> nodes and pods spread across 3 zones; zone-redundant Redis/DB.</li>
+          <li><strong>PDBs</strong> so upgrades/scale-down keep quorum.</li>
+          <li><strong>Health-gated traffic:</strong> readiness probe pulls a pod out on downstream failure.</li>
+          <li><strong>Graceful shutdown</strong> honored end-to-end (preStop sleep + SIGTERM handling + grace period &gt; max latency).</li>
+          <li><strong>Backups:</strong> DB automated backups + periodic restore drills; Key Vault soft-delete + purge protection; export Helm values / IaC state.</li>
+          <li><strong>DR plan:</strong> decide <strong>RTO/RPO</strong>. For active-passive: replicate DB, pre-stage ACR geo-replication, Front Door failover to a standby cluster.</li>
+          <li><strong>LLM failover:</strong> secondary Azure OpenAI region/deployment; automatic switch on sustained 5xx/429.</li>
+          <li><strong>Runbooks:</strong> for LLM outage, Data API outage, quota exhaustion, cost spike, bad deploy, region failover. <strong>Game-day</strong> test them.</li>
+          <li>Define and track an <strong>SLO</strong> (e.g. 99.5% of requests succeed under 15 s) with an error budget.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. COST -->
+  <section id="cost" class="mb-5">
+    <h2 class="section-title">12. Cost Management</h2>
+
+    <div class="card shadow-sm accent-yellow mb-4">
+      <div class="card-body">
+        <p class="mb-0">LLM apps get expensive fast. The biggest lever is caching; the next is capping tokens and tiering models.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">12.1 <span class="step-title">&mdash; Levers</span></div>
+      <div class="step-body">
+        <ul class="mb-0">
+          <li><strong>Token budget per request:</strong> cap input length, cap <code>max_tokens</code>, trim the prompt, drop unused Data API fields before they hit the prompt.</li>
+          <li><strong>Caching:</strong> exact + semantic response cache; cache Data API responses. Biggest lever.</li>
+          <li><strong>Model tiering:</strong> use a smaller/cheaper model for easy requests, escalate only when needed.</li>
+          <li><strong>Prompt caching / context caching</strong> features of the provider for repeated system prompts.</li>
+          <li><strong>PTU vs PAYG:</strong> model the crossover &mdash; PTU is cheaper at high steady volume, PAYG for spiky/low volume. Often PTU baseline + PAYG burst.</li>
+          <li><strong>Batching</strong> for non-interactive workloads (provider batch APIs are ~50% cheaper).</li>
+          <li><strong>Per-user quotas &amp; rate limits</strong> to stop abuse and runaway bills.</li>
+          <li><strong>Cost observability:</strong> dollars per request/user/tenant on a dashboard; daily budget alert; monthly review.</li>
+          <li><strong>Infra cost:</strong> cluster autoscaler + spot pool for batch; right-size node SKUs; Log Analytics retention tuning; registry cleanup; Azure Reservations / savings plans for steady baseline.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 12. ENVIRONMENTS -->
+  <section id="environments" class="mb-5">
+    <h2 class="section-title">13. Environments</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Separate resource groups, VNets, Key Vaults, and ideally separate subscriptions for prod.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.1 <span class="step-title">&mdash; The three environments</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Env</th><th>Purpose</th><th>Downstream</th><th>Scale</th></tr></thead>
+            <tbody>
+              <tr><td><strong>dev</strong></td><td>Fast iteration</td><td>Mocked / sandbox Data API, cheap model or shared OpenAI dev deployment</td><td>1 replica, minimal nodes</td></tr>
+              <tr><td><strong>staging</strong></td><td>Prod-like validation, load tests, canary rehearsal</td><td>Sandbox Data API, dedicated OpenAI deployment with small quota</td><td>~30% of prod</td></tr>
+              <tr><td><strong>prod</strong></td><td>Live</td><td>Real Data API, PTU + PAYG OpenAI</td><td>full HPA</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 13. GO-LIVE CHECKLIST -->
+  <section id="golive" class="mb-5">
+    <h2 class="section-title">14. Go-Live Checklist</h2>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <p class="mb-0">Nothing ships until every box is ticked.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.1 <span class="step-title">&mdash; Code</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>All handlers async, no blocking calls, shared async HTTP client</li>
+          <li>Timeouts + retry/backoff + circuit breaker on Data API and LLM calls</li>
+          <li>Input validation, token caps, structured errors, correlation IDs</li>
+          <li><code>/healthz/{live,ready,startup}</code>, <code>/metrics</code>, graceful SIGTERM handling</li>
+          <li>Prompt templates versioned; token + cost logged per request</li>
+          <li>Response cache + rate limiting + load shedding</li>
+          <li>Eval/golden-set suite green in CI</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.2 <span class="step-title">&mdash; Container</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Multi-stage, non-root, read-only rootfs, pinned base</li>
+          <li>Image scanned (no HIGH/CRITICAL), signed, SBOM generated</li>
+          <li>Pushed to ACR with git-SHA tag</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.3 <span class="step-title">&mdash; Azure infra (IaC)</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>AKS: private, multi-AZ, autoscaling node pools, auto-upgrade + maintenance window</li>
+          <li>Workload Identity, Key Vault CSI, Managed Prometheus, Container Insights, KEDA, Defender</li>
+          <li>ACR attached via managed identity; private endpoints on ACR/KV/OpenAI/Redis/DB</li>
+          <li>App Gateway/Front Door + WAF (Prevention) + DDoS + TLS</li>
+          <li>NAT Gateway egress IP allowlisted with the Data API provider</li>
+          <li>Redis (zone-redundant), Postgres/Cosmos (HA), backups configured</li>
+          <li>Azure OpenAI: quota sized to peak TPM/RPM, PTU decision made, 2nd region ready</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.4 <span class="step-title">&mdash; Kubernetes</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Helm chart per env; GitOps (Argo/Flux) wired</li>
+          <li>HPA on saturation metric (min 8 / max 30), cluster autoscaler</li>
+          <li>PDB, NetworkPolicy default-deny, ResourceQuota, topology spread</li>
+          <li>Probes + terminationGracePeriodSeconds &gt; max latency + preStop hook</li>
+          <li>Admission policy: signed images, non-root, limits required, ACR-only</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.5 <span class="step-title">&mdash; Delivery pipeline</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><code>main</code> branch protection: PR + approvals + CODEOWNERS + required checks + signed commits</li>
+          <li>Secret scanning / push protection on; Dependabot or Renovate enabled</li>
+          <li>Jenkins: JCasC in git, ephemeral K8s agents, Kaniko build, shared library</li>
+          <li>Jenkins &rarr; Azure via OIDC federation (no static secret); GitHub App, least scope</li>
+          <li>Promotion pipeline dev &rarr; staging &rarr; prod with <code>input</code> approval + env lock + freeze windows</li>
+          <li>Same image digest promoted end to end; canary + automated rollback verified</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">14.6 <span class="step-title">&mdash; Ops</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Dashboards: golden signals, LLM cost/tokens, capacity, dependency health</li>
+          <li>Alerts: latency, 5xx, LLM 429, cost budget, HPA-at-max, cert expiry, crash loops</li>
+          <li>Distributed tracing across all hops</li>
+          <li>Load test at 2&ndash;3&times; peak passed; breaking point known; alert thresholds set below it</li>
+          <li>Runbooks written; game-day for LLM outage / quota exhaustion / region failover</li>
+          <li>SLO + error budget defined</li>
+          <li>Rollback tested (&lt; 5 min)</li>
+          <li>Auth enforced on the API; audit logging on</li>
+          <li>DR: RTO/RPO agreed, restore drill done</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. ROLLOUT SEQUENCE -->
+  <section id="sequence" class="mb-5">
+    <h2 class="section-title">15. Rollout Sequence</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Suggested order of work &mdash; code hardening is usually the longest pole, and provider quota requests have days of lead time, so start both early.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">15.1 <span class="step-title">&mdash; Steps</span></div>
+      <div class="step-body">
+        <ol class="mb-0">
+          <li>Harden the app code (section 2) &mdash; usually the longest pole.</li>
+          <li>Containerize + CI build/scan/sign (sections 3, 8.1).</li>
+          <li>Set up the repos, branch protection, and the Jenkins pipeline (section 9).</li>
+          <li>Stand up <strong>staging</strong> infra via IaC (section 4).</li>
+          <li>Write Helm chart + deploy to staging via GitOps (sections 5, 8.2, 9.8).</li>
+          <li>Wire observability (section 7).</li>
+          <li>Confirm downstream quotas (Azure OpenAI, Data API) &mdash; request increases now.</li>
+          <li>Load test in staging (section 6); tune HPA, pools, timeouts, resources.</li>
+          <li>Security review + pen test (section 10).</li>
+          <li>Stand up <strong>prod</strong> infra; canary deploy; ramp traffic.</li>
+          <li>Run a game-day; sign off SLO; go live.</li>
+          <li>Post-launch: watch cost and latency dashboards daily for the first weeks; tune.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- APPENDIX -->
+  <section id="appendix" class="mb-5">
+    <h2 class="section-title">Appendix A — Key Numbers to Fill In for Your App</h2>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Symbol</th><th>Meaning</th><th>Your value</th></tr></thead>
+            <tbody>
+              <tr><td><code>C</code></td><td>concurrent users</td><td>1000</td></tr>
+              <tr><td><code>r</code></td><td>requests/user/min</td><td>?</td></tr>
+              <tr><td><code>RPS_peak</code></td><td><code>C&middot;r/60</code></td><td>?</td></tr>
+              <tr><td><code>L_p95</code></td><td>p95 end-to-end latency (s)</td><td>? (load test)</td></tr>
+              <tr><td><code>N_inflight</code></td><td><code>RPS_peak &middot; L_avg</code></td><td>?</td></tr>
+              <tr><td><code>k</code></td><td>safe in-flight requests/pod</td><td>? (load test)</td></tr>
+              <tr><td><code>replicas_min</code></td><td><code>ceil(N_inflight/k)</code> + headroom</td><td>?</td></tr>
+              <tr><td><code>T_in</code>, <code>T_out</code></td><td>avg prompt / completion tokens</td><td>?</td></tr>
+              <tr><td><code>TPM_needed</code></td><td><code>RPS_peak&middot;(T_in+T_out)&middot;60</code></td><td>?</td></tr>
+              <tr><td><code>$/req</code></td><td><code>(T_in&middot;price_in + T_out&middot;price_out)</code></td><td>?</td></tr>
+              <tr><td><code>$/day</code></td><td><code>$/req &middot; RPS_peak &middot; 86400 &middot; (1 &minus; cache_hit)</code></td><td>?</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 mb-0">Fill these in from a real load test before sizing anything permanently.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    MLOps Playbook &mdash; productionizing a RAG / LLM FastAPI app on Azure AKS for ~1,000 concurrent users. Companion HTML render of <code style="color:#ffd60a;">HOW-TO-PRODUCTIONIZE-RAG-APP-IN-AZURE-AKS.md</code>. Replica counts, latencies, node SKUs, and quotas are worked examples &mdash; replace them with numbers from your own load test and provider quotas.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

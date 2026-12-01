@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Amplifier Training</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  :root{ --biz-blue:#0d6efd; --biz-blue-dark:#084298; --biz-yellow:#ffc107; --biz-green:#198754; --biz-purple:#6f42c1;
+         --nav-blue:#04264d; --nav-yellow:#ffd60a; --azure:#0078d4; }
+  body{ background:#f7f8fa; margin:0; }
+  .topnav{ position:sticky; top:0; z-index:1030; background:var(--nav-blue); color:var(--nav-yellow);
+    padding:.9rem 1.5rem; display:flex; justify-content:space-between; align-items:center; gap:1rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{ font-weight:600; font-size:1.05rem; color:var(--nav-yellow); letter-spacing:.15em; word-spacing:.6em; font-style:italic; }
+  @media (max-width:576px){ .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; } }
+  html{ scroll-behavior:smooth; } section[id]{ scroll-margin-top:90px; }
+
+  .amp-box{ background:#ffe066; border:3px solid var(--biz-yellow); border-radius:.75rem; color:#1f2328;
+    box-shadow:0 .25rem .9rem rgba(0,0,0,.12); }
+  .amp-kicker{ font-size:.75rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--nav-blue); }
+  .amp-box h1{ color:var(--nav-blue); }
+  .eq-card{ background:#fff; border-radius:.6rem; padding:1rem 1.1rem; height:100%; box-shadow:0 .1rem .35rem rgba(0,0,0,.1); }
+  .eq-card h3{ font-size:1rem; font-weight:700; color:var(--nav-blue); margin-bottom:.4rem; }
+  .eq-card ul{ padding-left:1.1rem; margin-bottom:0; font-size:.9rem; }
+  .eq-op{ font-size:2rem; font-weight:800; color:var(--nav-blue); display:flex; align-items:center; justify-content:center; }
+  .eq-result{ background:var(--nav-blue); color:#fff; }
+  .eq-result h3{ color:var(--nav-yellow); }
+  .amp-does li{ margin-bottom:.3rem; }
+
+  .section-title{ display:inline-flex; align-items:center; gap:.6rem; padding-bottom:.4rem; border-bottom:3px solid var(--azure); margin-bottom:1rem; }
+  .step-num{ display:inline-flex; align-items:center; justify-content:center; width:2.2rem; height:2.2rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; flex:none; }
+
+  .about-box{ background:#fde2ec; border:2px solid #f5a3c0; border-radius:.6rem; padding:.9rem 1.1rem; }
+  .about-box h1{ font-size:1.05rem; font-weight:700; color:#8a1f4a; margin-bottom:.4rem; }
+  .about-box p{ font-size:.92rem; color:#3b2a31; }
+  .about-box a{ color:#b0185a; font-weight:700; }
+  .role-table{ border:2px solid var(--nav-blue); }
+  .role-table > :not(caption) > * > *{ background-color:#dbeafe; border:2px solid var(--nav-blue); }
+  .role-table td{ width:50%; padding:0; vertical-align:middle; }
+  .role-label{ display:flex; align-items:flex-start; gap:.75rem; padding:.85rem 1rem; cursor:pointer; margin:0; height:100%; }
+  .role-label:hover{ background:#c3dafe; }
+  .role-check{ width:1.3rem; height:1.3rem; margin-top:.15rem; flex:none; border:2px solid var(--nav-blue); }
+  .role-table .role-cell.selected{ background-color:#fff3bf; box-shadow:inset 0 0 0 2px var(--biz-yellow); }
+  @media (max-width:576px){ .role-table td{ display:block; width:100%; } }
+  .eq-card.eq-blue{ background:#dbeafe; color:#0b2545; }
+  .eq-card.eq-blue h3{ color:var(--nav-blue); }
+  .articles-table thead th{ background:var(--nav-blue); color:var(--nav-yellow); }
+  .articles-table td{ vertical-align:top; }
+  .articles-table a{ color:var(--nav-blue); }
+  .books-box{ background:#fff; border:4px solid var(--azure); border-radius:.75rem; box-shadow:0 .25rem .9rem rgba(0,0,0,.1); }
+  .badge-mod{ background:var(--nav-blue); color:var(--nav-yellow); }
+  .mod-card{ background:#fff; border-radius:.5rem; overflow:hidden; box-shadow:0 .15rem .5rem rgba(0,0,0,.12); margin-bottom:1rem; }
+  .mod-bar{ background:var(--nav-blue); color:#5BF527; font-weight:700; padding:.55rem 1.1rem; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  .mod-bar a{ color:#5BF527; text-decoration:none; } .mod-bar a:hover{ text-decoration:underline; }
+  .mod-bar .meta{ color:#e6edf3; font-weight:400; font-size:.85rem; }
+  .mod-body{ padding:.9rem 1.2rem; }
+  .mod-body ol{ font-size:.9rem; margin-bottom:.5rem; columns:2; column-gap:2rem; }
+  @media (max-width:768px){ .mod-body ol{ columns:1; } }
+  .tag-core{ background:var(--biz-yellow); color:#1f2328; }
+  .tag-common{ background:#e7f1ff; color:var(--biz-blue-dark); }
+  .summary-box{ border-left:5px solid var(--biz-green); }
+  .mini-head{ font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--biz-blue-dark); margin-bottom:.35rem; }
+  footer{ background:var(--nav-blue); }
+  footer a{ color:var(--nav-yellow); }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <a class="brand" href="index.html"><img class="brand-logo" src="COURSE/logo.svg" alt="RAG Champ"></a>
+  <div class="tagline">AI TRAINING COURSE</div>
+</div>
+
+<main class="container py-4">
+
+  <!-- 1. PINK INTRO -->
+  <section id="amplifier" class="about-box mb-4">
+    <h1>Become the AI Amplifier in your organization</h1>
+    <p class="mb-2">For experienced Enterprise IT professionals. AI agents are only as good as the context they are given. You have spent years on large, complicated IT initiatives: you know the systems, the data, the business rules, the integrations and the reasons projects fail. <strong>That experience is context, and it is exactly what AI is missing.</strong> Add AI skills to it and you can make AI work for your enterprise the right way: useful, safe and at the right cost.</p>
+    <a href="#find-path">&darr; Find your learning path</a>
+  </section>
+
+  <!-- 2. ROLE PICKER -->
+  <section id="find-path" class="mb-4">
+    <h2 class="h4 fw-bold mb-1" style="color:var(--nav-blue);">Find your learning path</h2>
+    <p class="mb-3" id="role-prompt">Select your role (choose one), then click <strong>Display related modules</strong>.</p>
+    <form id="role-form" novalidate>
+      <div class="table-responsive">
+        <table class="table table-bordered role-table mb-0" aria-describedby="role-prompt">
+          <tbody id="role-rows"></tbody>
+        </table>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+        <button type="submit" class="btn btn-primary fw-bold px-4" id="show-btn">Display related modules</button>
+        <span id="form-msg" class="text-danger small" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <section id="results" class="mb-3" hidden>
+    <h2 class="section-title"><span id="results-title">Your course plan</span></h2>
+    <div id="results-body" aria-live="polite"></div>
+  </section>
+
+  <p class="mb-5"><a class="fw-bold fs-5" href="COURSE/course.html" target="_blank" rel="noopener" id="all-link">Show all modules &#8599;</a></p>
+
+  <!-- 3. AMPLIFIER EQUATION -->
+  <section id="why" class="amp-box p-4 p-lg-5 mb-5">
+    <h2 class="h4 fw-bold mb-3" style="color:var(--nav-blue);">Your experience + AI skills = AI used the right way</h2>
+    <div class="row g-3 align-items-stretch mb-4">
+      <div class="col-lg">
+        <div class="eq-card eq-blue">
+          <h3>What you already have</h3>
+          <ul>
+            <li>Deep knowledge of enterprise systems and data</li>
+            <li>Business rules, edge cases and exceptions</li>
+            <li>Experience with regulation, security and audit</li>
+            <li>A feel for what breaks large programs</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-auto eq-op" aria-hidden="true">+</div>
+      <div class="col-lg">
+        <div class="eq-card eq-blue">
+          <h3>What this course adds</h3>
+          <ul>
+            <li>LLMs, prompt and context engineering</li>
+            <li>RAG, AI agents, multi-agent systems and MCP</li>
+            <li>Evaluation, LLMOps and responsible AI</li>
+            <li>Databricks, Snowflake and cloud deployment</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-auto eq-op" aria-hidden="true">=</div>
+      <div class="col-lg">
+        <div class="eq-card eq-result">
+          <h3>What your enterprise gets</h3>
+          <ul>
+            <li>AI aimed at the problems that matter</li>
+            <li>Agents given the right context, so output is right first time</li>
+            <li>Quality, risk and cost kept under control</li>
+            <li>Teams that adopt AI instead of fighting it</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="mini-head" style="color:var(--nav-blue);">What an AI Amplifier does</div>
+    <ul class="amp-does mb-0">
+      <li><strong>Supplies the context.</strong> Turns tribal knowledge into specs, data descriptions and tools that agents can use.</li>
+      <li><strong>Chooses the right problems.</strong> Knows where AI pays off and where a simple rule or report is better.</li>
+      <li><strong>Keeps AI honest.</strong> Brings testing, governance and cost discipline from years of enterprise delivery.</li>
+      <li><strong>Multiplies the team.</strong> Helps colleagues work alongside AI, so the whole team delivers more.</li>
+    </ul>
+  </section>
+
+  <!-- 4. ARTICLES -->
+  <section id="articles" class="mb-5 text-center">
+    <h2 class="fs-6 fw-normal mb-3"><strong>Articles</strong>: Hands-on playbooks with complete, worked financial-services examples. Each opens in a new tab.</h2>
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped bg-white articles-table mb-0 mx-auto text-start" style="max-width:420px;">
+        <thead><tr><th class="text-center" style="width:7rem;">Article #</th><th>Article</th></tr></thead>
+        <tbody><tr><td class="text-center fw-bold">1</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-1-AUTOML-BASICS.html" target="_blank" rel="noopener" title="AutoML Basics — Helping Data Scientists Build Better Models, With a Retirement-Planning Recommender">AutoML Basics</a></td></tr><tr><td class="text-center fw-bold">2</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-2-CHAMP-VS-CHALL-DATABRICKS.html" target="_blank" rel="noopener" title="Champion vs. Challenger on Databricks &amp; MLflow — Automating a Scikit-learn Credit-Card Dispute Reason Classifier">Champ vs Challenger</a></td></tr><tr><td class="text-center fw-bold">3</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-3-HOW-TO-PRODUCTIONIZE-ML-MODEL-IN-DATABRICKS.html" target="_blank" rel="noopener" title="How to Productionize a Scikit-learn Model in Databricks">ML in Databricks</a></td></tr><tr><td class="text-center fw-bold">4</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-4-HOW-TO-PRODUCTIONIZE-RAG-APP-IN-AZURE-AKS.html" target="_blank" rel="noopener" title="How to Productionize a RAG / LLM FastAPI App on Azure AKS">RAG App on AKS</a></td></tr><tr><td class="text-center fw-bold">5</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-5-ML-METHODS.html" target="_blank" rel="noopener" title="Cheat Sheet: Leading Machine Learning Methods">ML Methods</a></td></tr><tr><td class="text-center fw-bold">6</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-6-ML-MODEL-FILES-GUIDE.html" target="_blank" rel="noopener" title="Cheat Sheet: Machine Learning Model File Formats">Model File Formats</a></td></tr><tr><td class="text-center fw-bold">7</td><td><a class="fw-semibold" href="ARTICLES/ARTICLE-7-MLOPS-VS-DATASCIENTIST.html" target="_blank" rel="noopener" title="Data Scientist vs. MLOps Engineer — Roles, Responsibilities &amp; How They Build AI/ML Systems Together">DS vs MLOps Roles</a></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. AI BOOKS -->
+  <section id="books" class="books-box p-4 mb-5">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1" style="color:var(--nav-blue);">&#128218; AI Books Library</h2>
+        <p class="mb-0">21 reference books on AI engineering, LLMs, RAG, agents, MCP and evaluation, with their chapters. Every course topic cites the book, author and chapters where you can study it in depth.</p>
+      </div>
+      <a class="btn btn-primary fw-bold px-4" href="AI-BOOKS/AI-BOOKS.html" target="_blank" rel="noopener">Open the AI Books library &#8599;</a>
+    </div>
+  </section>
+</main>
+
+<footer class="text-white py-4">
+  <div class="container text-center small">
+    AI Training for Enterprise IT Professionals &mdash; <a href="COURSE/course.html" target="_blank" rel="noopener">full course material</a>.
+  </div>
+</footer>
+
+<script>
+const DATA = {"modules": [{"id": "pyspark", "num": 1, "title": "Python & PySpark Fundamentals", "level": "Beginner", "hours": 14, "goal": "Build the Python and PySpark foundation the rest of the course relies on, and learn the difference between deploying pure-Python code as a wheel in Databricks and running PySpark: where the code runs, how far it scales, how it is tested and what it costs. The worked example is credit-card account features for a churn model.", "topics": ["Python Essentials for AI Engineering", "pandas & NumPy: Single-Machine Data Work", "PySpark Fundamentals: Distributed DataFrames", "PySpark in Practice: Joins, Windows, Spark SQL & Delta", "Bridging Python and Spark: UDFs, pandas UDFs & applyInPandas", "Packaging Python Code as a Wheel", "Wheel vs PySpark: Two Ways to Run the Same Logic on Databricks", "Testing & CI/CD for Python and PySpark Jobs"]}, {"id": "m1", "num": 2, "title": "Foundations of AI & Machine Learning", "level": "Beginner", "hours": 10, "goal": "Build a shared vocabulary for AI, machine learning, deep learning and generative AI, and get hands-on with the classical ML toolkit that every later module assumes.", "topics": ["The AI Landscape & the Rise of AI Engineering", "Types of Machine Learning", "End-to-End Machine Learning Project", "Classification & Training Models", "Classic Algorithms: SVMs, Trees & Ensembles", "Dimensionality Reduction & Unsupervised Learning", "Data Analysis & Visualization for AI", "Traditional ML in the LLM Era"]}, {"id": "m2", "num": 3, "title": "Deep Learning & Neural Networks", "level": "Intermediate", "hours": 14, "goal": "Understand how neural networks learn and master the architectures — CNNs, RNNs, attention, autoencoders, GANs, diffusion, RL — that underpin modern AI.", "topics": ["Artificial Neural Networks with Keras", "Training Deep Neural Networks", "Custom Models & Data Pipelines in TensorFlow", "Computer Vision with CNNs", "Sequence Models, RNNs & Attention", "Generative Models: Autoencoders, GANs & Diffusion", "Reinforcement Learning", "Training & Deploying Models at Scale"]}, {"id": "m3", "num": 4, "title": "ML Systems Design & Classic MLOps", "level": "Intermediate", "hours": 12, "goal": "Learn to design reliable, scalable, maintainable ML systems and operate them in production — the engineering discipline that LLMOps builds on.", "topics": ["ML Systems Overview & Design Principles", "Data Engineering Fundamentals", "Training Data: Sampling, Labeling & Imbalance", "Feature Engineering", "Model Development & Offline Evaluation", "Model Deployment & Prediction Service", "Data Distribution Shifts & Monitoring", "Continual Learning & Testing in Production", "MLOps Infrastructure & Tooling", "The Human Side of Machine Learning"]}, {"id": "mlops", "num": 5, "title": "MLOps in Practice — Playbooks", "level": "Intermediate → Advanced", "hours": 18, "goal": "Apply MLOps hands-on: how data scientists and MLOps engineers split the work, how to choose methods and model file formats, and how to use AutoML, MLflow, champion/challenger promotion, Databricks batch and real-time serving, and Azure AKS to run ML and RAG/LLM apps in production.", "topics": ["Data Scientist vs MLOps Engineer — Roles & Collaboration", "The ML Lifecycle: Build → Operationalize → Maintain → Monitor", "Choosing an ML Method — Practitioner's Cheat Sheet", "ML Model File Formats & Serialization", "AutoML — Concepts, Baselines & Leaderboards", "AutoML in Production — Explainability, Guardrails & Tools", "Experiment Tracking & Model Registry with MLflow + Unity Catalog", "Champion vs Challenger — Automated Model Selection & Promotion", "Batch Scoring & Real-Time Model Serving on Databricks", "Serving Models via FastAPI on AKS & Environment Configuration", "CI/CD & Model Promotion Pipelines", "Production Monitoring, Drift & Inference Explainability", "Productionizing a RAG / LLM App on AKS — Build & Deploy", "Scaling, Observability & Security on AKS", "Reliability, Cost, Environments & Go-Live"]}, {"id": "dbxsf", "num": 6, "title": "Operationalizing AI/ML on Databricks with Snowflake Data", "level": "Advanced", "hours": 20, "goal": "Learn the Databricks platform foundations (compute types and Unity Catalog governance), then run a RAG + GPT model in Databricks that gets its data from Snowflake and writes results back to Snowflake, in two ways: a scheduled batch job, and an online endpoint a user triggers on demand. Both run the same versioned model. The worked example is credit-card fraud analytics.", "topics": ["Databricks Compute: Cluster Types & Choosing the Right One", "Unity Catalog: Governing Data, Models & AI Assets", "The Reference Architecture in One Picture", "Connecting Databricks to Snowflake", "Building the Knowledge Index for RAG", "The Shared RAG Model — One MLflow pyfunc", "Use Case A — Batch: Alert File → Snowflake Details → RAG + GPT → Snowflake Output", "Use Case B — Online: Analyst Request → Endpoint → Snowflake → RAG + GPT → Response + Snowflake", "Security, Compliance & Data Protection", "Evaluation, Monitoring & Cost Control", "CI/CD, Environments & Go-Live Checklist"]}, {"id": "m4", "num": 7, "title": "Large Language Models & Transformers", "level": "Intermediate", "hours": 12, "goal": "Understand what LLMs are, how they are built (pre-training, post-training, sampling), and how to choose and use them for language tasks.", "topics": ["Introduction to Large Language Models", "Tokens & Embeddings", "Inside the Transformer", "How Foundation Models Are Built", "Model Selection: Open vs Proprietary", "Using Pretrained Models for Classification & Clustering", "Multimodal Large Language Models"]}, {"id": "m5", "num": 8, "title": "Prompt Engineering & Controlled Generation", "level": "Beginner → Intermediate", "hours": 10, "goal": "Treat prompting as an engineering discipline: design, version, optimize and defend prompts, and control the style and structure of model outputs.", "topics": ["Prompting Fundamentals & Best Practices", "Reasoning Techniques: Chain-of-Thought & Tree-of-Thoughts", "Controlling Style & Structure of Output", "Reliability Patterns: Reflection, LLM-as-Judge & Prompt Optimization", "Defensive Prompt Engineering", "Context Engineering", "Building Your First LLM Applications"]}, {"id": "m6", "num": 9, "title": "Retrieval-Augmented Generation (RAG)", "level": "Intermediate", "hours": 14, "goal": "Ground LLMs in your own data: index, retrieve, re-rank and generate trustworthy answers — then evolve basic RAG into graph-based and agentic RAG.", "topics": ["RAG Fundamentals", "Indexing Your Data", "Advanced Retrieval & Query Transformation", "Trustworthy Generation & Deep Search", "Knowledge Graphs, GraphRAG & Knowledge Engineering", "Agentic RAG", "Custom Text Embedding Models"]}, {"id": "ragsearch", "num": 10, "title": "RAG Design Patterns: Searching Large Documents", "level": "Intermediate", "hours": 16, "goal": "Solve a common business problem: find and analyze everything a very large document says about one subject. Start with FAISS, add hybrid search and re-ranking, then implement the same design on Azure AI Search with Foundry IQ, Elasticsearch and Google Vertex AI Search, and compare them on recall, cost and effort. The worked example is income tax expense in a 400-page bank annual report.", "topics": ["The Problem: Finding Everything About One Topic in a 400-Page Report", "Ingesting Long Reports: Parsing, Chunking & Metadata", "Pattern 1 — FAISS: Local Vector Search Baseline", "Pattern 2 — Hybrid Search, Query Expansion & Re-ranking", "Pattern 3 — Azure AI Search & Foundry IQ", "Pattern 4 — Elasticsearch: Keyword Strength Plus Vectors", "Pattern 5 — Google Vertex AI Search", "Section Routing, Parent-Document Retrieval & Long Context", "From Retrieval to Analysis: Structured Extraction with Citations", "Choosing a Pattern & Measuring Retrieval Quality"]}, {"id": "m7", "num": 11, "title": "Fine-Tuning & Dataset Engineering", "level": "Advanced", "hours": 12, "goal": "Know when to fine-tune, how to do it efficiently (PEFT/LoRA/QLoRA), and how to build the datasets that make fine-tuning work.", "topics": ["When to Fine-Tune (vs Prompting vs RAG)", "Parameter-Efficient Fine-Tuning & Memory Bottlenecks", "Fine-Tuning Representation Models", "Fine-Tuning Generation Models", "Dataset Engineering", "Small Language Models & Distillation"]}, {"id": "m8", "num": 12, "title": "Generative Media: Images, Diffusion & Audio", "level": "Intermediate", "hours": 8, "goal": "Generate and edit images and audio with open models: diffusion, Stable Diffusion, conditioning and fine-tuning.", "topics": ["Introduction to Generative Media", "Diffusion Models & Stable Diffusion", "Fine-Tuning Stable Diffusion", "Creative Applications of Text-to-Image", "Generating Audio", "Frontiers of Generative AI"]}, {"id": "m9", "num": 13, "title": "AI Agents: Foundations & Design", "level": "Intermediate", "hours": 16, "goal": "Understand what makes a system 'agentic' and learn to design single agents with tools, memory, planning and good user experience.", "topics": ["From Generative AI to Agentic AI", "Anatomy of an Agent System", "Designing & Building Your Agent", "Tool Use, Function Calling & Code Execution", "Planning, Task Chaining & the Reasoning Loop", "Agent Memory", "Cognitive Architectures with LangGraph", "UX & Human–Agent Collaboration", "Learning & Improving Agents"]}, {"id": "m10", "num": 14, "title": "Multi-Agent Systems & Frameworks", "level": "Advanced", "hours": 14, "goal": "Decide when one agent is not enough, and design, orchestrate and operate teams of agents with CrewAI, AutoGen, LangGraph and custom architectures.", "topics": ["Multi-Agent Foundations", "Agent Communication Protocols", "Orchestration & Workflow Tools", "CrewAI in Practice", "AutoGen & the Agent Framework Landscape", "Advanced Multi-Agent Architectures", "Agents in Business Workflows"]}, {"id": "m11", "num": 15, "title": "Model Context Protocol (MCP)", "level": "Intermediate → Advanced", "hours": 12, "goal": "Build, secure and ship MCP servers and clients so any agent can use your tools, resources and prompts through a standard protocol.", "topics": ["Introduction to MCP", "MCP in Agentic Systems", "Building & Testing MCP Servers", "MCP Transports: stdio, SSE & Streamable HTTP", "Building Clients & Consuming Servers", "Sampling & Elicitation", "Securing MCP Applications", "MCP Apps in Production"]}, {"id": "m12", "num": 16, "title": "AI-Assisted Software Development with Claude Code", "level": "Beginner → Advanced", "hours": 10, "goal": "Use an agentic coding assistant productively and safely — from setup and prompting to subagents, hooks, team workflows and multi-agent coding systems.", "topics": ["Getting Started & Your AI Dev Environment", "Effective Prompting for Coding", "Mastering Subagents", "Files, Projects & Large-Scale Codebases", "Testing & Debugging with AI", "Team Collaboration & Power-User Features", "Best Practices, Pitfalls & Troubleshooting", "Real-World Coding Use Cases & the Future of AI Development"]}, {"id": "m13", "num": 17, "title": "Evaluating AI Systems", "level": "Intermediate → Advanced", "hours": 14, "goal": "Measure what matters: error analysis, LLM-as-judge, RAG and agent evaluation, human review and evals in CI/CD.", "topics": ["Why Evaluation Is Hard & the Evaluation Lifecycle", "Evaluation Metrics & Methods", "Error Analysis", "Collaborative Evaluation & Human Review", "LLM-as-Judge & Automated Evaluators", "Evaluation Criteria, Model Selection & Eval Pipelines", "Evaluating RAG", "Evaluating Multi-Turn Conversations, Tools & Agents", "Testing, CI/CD for LLM Apps & Agentic QA", "Improving LLM Agents"]}, {"id": "m14", "num": 18, "title": "AI Architecture, Deployment & LLMOps", "level": "Advanced", "hours": 16, "goal": "Architect, deploy, optimize, observe and operate AI and agentic systems in production.", "topics": ["AI System Architecture Fundamentals", "Conceptual Design & Requirements for AI Systems", "Case Study: Architecting a GenAI System", "The Agentic Stack & Maturity Model", "Inference Optimization", "Deploying LLM & Agentic Applications", "Agent Runtime Environment & AgentOps", "Observability & Monitoring", "User Feedback & Improvement Loops"]}, {"id": "m15", "num": 19, "title": "Responsible AI, Security & Governance", "level": "All levels", "hours": 10, "goal": "Build AI that is safe, secure, fair and compliant — from guardrails and threat models to governance and trust engineering.", "topics": ["Ethics, Bias & Responsible AI", "Guardrails & Safeguards", "Securing Agentic Systems", "Governance, Trust & Compliance", "Standards & Regulation"]}, {"id": "m16", "num": 20, "title": "AI Strategy, Product, Teams & Careers", "level": "All levels", "hours": 8, "goal": "Connect AI engineering to business value: choose use cases, measure impact, organize teams and grow your AI career.", "topics": ["Planning AI Applications & Use Cases", "Agentic Product Management & Measuring Impact", "Building AI & Agentic Teams", "AI Tools & Platforms Landscape", "AI Careers & Portfolio", "Future Trends in AI"]}, {"id": "m17", "num": 21, "title": "Capstone Projects", "level": "Advanced", "hours": 20, "goal": "Integrate the course by building and shipping a production-grade AI system end to end, with evaluation and observability.", "topics": ["Capstone A — Mortgage Guidelines Q&A Agentic RAG System", "Capstone B — Multi-Agent Auto-Loan Processing Assistant", "Capstone C — Retirement-Planning Advisor Copilot", "Capstone D — Credit-Card Fraud Alert Analyst"]}], "roles": [{"name": "Software Developers", "desc": "Build with coding agents, LLM APIs, RAG and MCP; give agents the right context", "core": ["pyspark", "m12", "m5", "m9", "m11"], "amp": "You know the codebase, its conventions and its traps. Turn that into the specs, project memory and tools that make coding agents write code your team would accept."}, {"name": "Data Engineers", "desc": "Feed AI with governed data: pipelines, document search indexes, Databricks and Snowflake", "core": ["pyspark", "m3", "dbxsf", "ragsearch", "m14"], "amp": "You know where the data really lives, what it means and how it breaks. Turn that into governed, well-described data and search indexes that keep AI answers grounded."}, {"name": "Business Analysts", "desc": "Find high-value AI use cases, map workflows for agents, read AI error analysis", "core": ["m16", "m9", "m5", "m13"], "amp": "You know the business rules, the exceptions and why processes are the way they are. Turn that into workflow maps and acceptance criteria that agents can follow."}, {"name": "Project Managers", "desc": "Plan, cost and govern AI initiatives; manage AI delivery risk", "core": ["m16", "m14", "m15"], "amp": "You know how large initiatives slip and where the risk hides. Turn that into AI plans with realistic costs, controls and measurable outcomes."}, {"name": "QA Professionals", "desc": "Test non-deterministic systems: evals, LLM-as-judge, guardrails, red-teaming", "core": ["m13", "m12", "m15"], "amp": "You know how systems fail in production. Turn that into evaluation sets, LLM judges and guardrails that catch AI failures before users do."}, {"name": "Scrum Masters", "desc": "Run delivery teams where humans and agents share the backlog", "core": ["m12", "m16", "m10"], "amp": "You know how teams actually deliver. Turn that into a way of working where people and agents share the backlog without losing quality."}, {"name": "Product Owners", "desc": "Define agentic products, success metrics and human-in-the-loop experiences", "core": ["m16", "m9", "m13"], "amp": "You know what users need and what success looks like. Turn that into agentic products with clear metrics and the right human-in-the-loop steps."}, {"name": "Solution Architects", "desc": "Design agentic platforms: orchestration, protocols, LLMOps, security", "core": ["m14", "m10", "m11", "m15"], "amp": "You know the integrations, non-functional requirements and security constraints. Turn that into agent platforms that are reliable, observable and affordable."}], "common": ["m4", "m5", "m15", "m17"], "course": "COURSE/course.html"};
+const byId = Object.fromEntries(DATA.modules.map(m => [m.id, m]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const link = id => `${DATA.course}#${id}`;
+const slug = s => s.toLowerCase().replace(/[^a-z]+/g, "-");
+
+// role table: 4 rows x 2 columns, one checkbox per role (single choice)
+const rows = [];
+for (let i = 0; i < DATA.roles.length; i += 2) rows.push(DATA.roles.slice(i, i + 2).map((r, k) => [r, i + k]));
+document.getElementById("role-rows").innerHTML = rows.map(row => "<tr>" + row.map(([r, i]) => `
+  <td class="role-cell">
+    <label class="role-label" for="role-${i}">
+      <input class="form-check-input role-check" type="checkbox" name="role" id="role-${i}" value="${i}">
+      <span><span class="fw-bold d-block">${esc(r.name)}</span><span class="small text-muted">${esc(r.desc)}</span></span>
+    </label>
+  </td>`).join("") + "</tr>").join("");
+
+const checks = [...document.querySelectorAll(".role-check")];
+checks.forEach(c => c.addEventListener("change", () => {
+  if (c.checked) checks.forEach(o => { if (o !== c) o.checked = false; });   // only one role at a time
+  checks.forEach(o => o.closest("td").classList.toggle("selected", o.checked));
+  document.getElementById("form-msg").textContent = "";
+}));
+
+document.getElementById("all-link").innerHTML = `Show all ${DATA.modules.length} modules &#8599;`;
+
+function moduleCard(m, tag) {
+  const tagHtml = tag === "core"
+    ? '<span class="badge tag-core ms-2">Core for your role</span>'
+    : '<span class="badge tag-common ms-2">Every role</span>';
+  return `
+  <div class="mod-card">
+    <div class="mod-bar">
+      <span><a href="${link(m.id)}">Module ${m.num} &mdash; ${esc(m.title)}</a>${tagHtml}</span>
+      <span class="meta">${esc(m.level)} · ${m.hours} h · ${m.topics.length} topics</span>
+    </div>
+    <div class="mod-body">
+      <p class="mb-2">${esc(m.goal)}</p>
+      <div class="mini-head">Topics</div>
+      <ol>${m.topics.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+      <a class="small fw-semibold" href="${link(m.id)}">Study Module ${m.num} in the course &rarr;</a>
+    </div>
+  </div>`;
+}
+
+function showRole(i, scroll) {
+  const r = DATA.roles[i];
+  if (!r) return;
+  const core = r.core.map(id => byId[id]).sort((a, b) => a.num - b.num);
+  const common = DATA.common.filter(id => !r.core.includes(id)).map(id => byId[id]).sort((a, b) => a.num - b.num);
+  const hours = [...core, ...common].reduce((a, m) => a + m.hours, 0);
+  const path = [...core, ...common].sort((a, b) => a.num - b.num)
+    .map(m => `<a class="badge badge-mod text-decoration-none me-1" href="${link(m.id)}">M${m.num}</a>`).join("");
+
+  document.getElementById("results-title").textContent = `Course plan for ${r.name}`;
+  document.getElementById("results-body").innerHTML = `
+    <div class="card shadow-sm summary-box mb-4"><div class="card-body">
+      <div class="mini-head">Your AI Amplifier angle</div>
+      <p class="mb-3">${esc(r.amp)}</p>
+      <div class="row g-3 small">
+        <div class="col-md-4"><strong>${core.length}</strong> core modules for your role</div>
+        <div class="col-md-4"><strong>${common.length}</strong> modules every role takes</div>
+        <div class="col-md-4">about <strong>${hours} hours</strong> in total</div>
+      </div>
+      <div class="mt-3"><span class="mini-head me-2">Suggested order</span>${path}</div>
+    </div></div>
+    <h3 class="h5 fw-bold mb-3">Core modules for ${esc(r.name)}</h3>
+    ${core.map(m => moduleCard(m, "core")).join("")}
+    ${common.length ? `<h3 class="h5 fw-bold mt-4 mb-3">Modules every role takes</h3>${common.map(m => moduleCard(m, "common")).join("")}` : ""}
+    <p class="mt-3 mb-0">Want to go further? The <a href="${DATA.course}" target="_blank" rel="noopener">full course</a> has all ${DATA.modules.length} modules.</p>`;
+
+  const sec = document.getElementById("results");
+  sec.hidden = false;
+  history.replaceState(null, "", "#" + slug(r.name));
+  if (scroll) sec.scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+document.getElementById("role-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const sel = checks.find(c => c.checked);
+  const msg = document.getElementById("form-msg");
+  if (!sel) { msg.textContent = "Please select your role first."; return; }
+  msg.textContent = "";
+  showRole(+sel.value, true);
+});
+
+// open directly with a role in the URL, e.g. index.html#data-engineers
+const fromHash = DATA.roles.findIndex(r => "#" + slug(r.name) === location.hash);
+if (fromHash >= 0) {
+  checks[fromHash].checked = true;
+  checks[fromHash].closest("td").classList.add("selected");
+  showRole(fromHash, false);
+}
+</script>
+</body>
+</html>

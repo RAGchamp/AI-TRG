@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoML Basics &mdash; Helping Data Scientists Build Better Models, With a Retirement-Planning Recommender</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --azure:#0078d4;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, #04264d 0%, #6f42c1 55%, #0d6efd 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--azure);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--azure); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+  .badge-manual{ background:var(--biz-purple); color:#fff; }
+  .badge-auto{ background:var(--biz-green); color:#fff; }
+  .badge-guardrail{ background:var(--biz-red); color:#fff; }
+
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+
+  .checklist{ list-style:none; padding-left:0; }
+  .checklist li{ padding:.15rem 0 .15rem 1.7rem; position:relative; }
+  .checklist li::before{
+    content:"\2610"; position:absolute; left:0; top:0;
+    font-size:1.1rem; color:var(--azure); line-height:1.4;
+  }
+
+  main pre{ border-radius:.5rem; margin:0 0 1rem; overflow-x:auto; box-shadow:0 .15rem .5rem rgba(0,0,0,.18); }
+  main pre code.hljs{ padding:1rem 1.25rem; border-radius:.5rem; font-size:.82rem; line-height:1.55; font-family:'Fira Code',Consolas,Monaco,monospace; }
+  .diagram-pre{ background:#04264d; color:#e6edf3; border-radius:.5rem; padding:1.1rem 1.25rem; overflow-x:auto; font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.78rem; line-height:1.5; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .lib-table{ font-size:.85rem; }
+  .lib-table td, .lib-table th{ vertical-align:top; }
+  .lib-table td:first-child{ white-space:nowrap; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">MLOPS PLAYBOOK</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">Model Development &middot; <code style="background:rgba(0,0,0,.15);">scikit-learn + FLAML AutoML</code></span>
+        <h1 class="display-6 fw-bold">AutoML Basics: A Force Multiplier, Not a Replacement</h1>
+        <p class="lead mb-0">A working reference for what <strong>AutoML</strong> actually automates, and where it doesn't, using a <strong>scikit-learn</strong> model a Financial Planning firm builds to recommend a <strong>retirement planning product</strong> to a customer &mdash; Roth IRA, Traditional IRA, 401(k) Rollover, Fixed Annuity, Target-Date Fund, or Managed Growth Portfolio &mdash; based on their <strong>age, income, family status, health, and overall financial profile</strong>. We build a hand-tuned baseline, hand the same problem to an AutoML search, and compare what each approach actually found.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start align-items-center">
+          <div class="col-6 col-md-4"><span class="badge badge-manual">Manual</span>&nbsp;a data scientist's own choice or hand-written code</div>
+          <div class="col-6 col-md-4"><span class="badge badge-auto">Automated</span>&nbsp;something the AutoML search does on its own</div>
+          <div class="col-6 col-md-4"><span class="badge badge-guardrail">Guardrail</span>&nbsp;a check that still needs a human, always</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#picture">AutoML in One Picture</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#problem">The Business Problem &amp; the Model</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#concepts">What Is AutoML &mdash; Core Concepts</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#why">Why Data Scientists Reach for AutoML</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#baseline">Step 1 &mdash; A Hand-Built scikit-learn Baseline</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#searchspace">Step 2 &mdash; What AutoML Actually Searches</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#running">Step 3 &mdash; Running AutoML on the Same Data</a></div>
+            <div class="toc-item"><span class="toc-num">7</span><a href="#leaderboard">Step 4 &mdash; Reading the Leaderboard</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">8</span><a href="#compare">Step 5 &mdash; Baseline vs. AutoML, Head to Head</a></div>
+            <div class="toc-item"><span class="toc-num">9</span><a href="#explainability">Explainability &mdash; Why This Product, For This Customer</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#guardrails">Guardrails &mdash; This Is Regulated Financial Advice</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#valueadd">Where the Data Scientist Still Adds Value</a></div>
+            <div class="toc-item"><span class="toc-num">12</span><a href="#productionize">Productionizing the Winner</a></div>
+            <div class="toc-item"><span class="toc-num">13</span><a href="#automl-vs-mlflow">AutoML vs. MLflow &mdash; Different Layers</a></div>
+            <div class="toc-item"><span class="toc-num">14</span><a href="#landscape">AutoML Tool Landscape</a></div>
+            <div class="toc-item"><span class="toc-num">15</span><a href="#comparison">Manual vs. AutoML &mdash; Quick Reference</a></div>
+            <div class="toc-item"><span class="toc-num">16</span><a href="#checklist">End-to-End Checklist</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. PICTURE -->
+  <section id="picture" class="mb-5">
+    <h2 class="section-title">0. AutoML in One Picture</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">AutoML doesn't remove the data scientist from the loop &mdash; it removes the <strong>repetitive, combinatorial</strong> part of the loop: trying dozens of algorithm-and-hyperparameter combinations by hand under a deadline. What's left for the human is exactly the part that requires judgment: framing the problem, trusting the data, checking fairness, and deciding whether the winning model is actually fit to hand to a customer.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">+----------------------------------------------------------------------+
+| 1. LABELED DATA  -- age, income, family_status, health_status,       |
+|    risk_tolerance, years_to_retirement, existing_savings, ...        |
+|    -> historical recommended_product (6 classes)                     |
++----------------------------------------------------------------------+
+                                    |
+                                    v
++----------------------------------------------------------------------+
+| 2. AUTOML SEARCH  -- time-budgeted, cross-validated                  |
+|    for each candidate: algorithm x hyperparameters x preprocessing   |
+|        fit on train folds -> score on validation folds -> log trial  |
++----------------------------------------------------------------------+
+                                    |
+                                    v
++----------------------------------------------------------------------+
+| 3. LEADERBOARD  -- every trial's algorithm, config, and CV metric    |
++----------------------------------------------------------------------+
+                                    |
+                                    v
++----------------------------------------------------------------------+
+| 4. BEST-BY-METRIC MODEL  -- highest macro F1 across all trials       |
++----------------------------------------------------------------------+
+                                    |
+                                    v
++----------------------------------------------------------------------+
+| 5. DATA SCIENTIST REVIEW  -- fairness check, explainability check,   |
+|    held-out test check, "would I show this to a customer?" check     |
++---------------------------+--------------------------+---------------+
+              passes review |                          | fails review
+                            v                          v
+              +------------------------+   +---------------------------+
+              | 6a. REGISTER & SERVE   |   | 6b. ADJUST & RE-SEARCH     |
+              | promote to production  |   | narrow search space, fix   |
+              |                        |   | features/labels, rerun     |
+              +------------------------+   +---------------------------+
+                            |
+                            v
++----------------------------------------------------------------------+
+| 7. FINANCIAL PLANNER APP -- model suggests a product + an             |
+|    explanation; the planner still makes the final recommendation     |
++----------------------------------------------------------------------+</pre>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. PROBLEM -->
+  <section id="problem" class="mb-5">
+    <h2 class="section-title">1. The Business Problem &amp; the Model</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">A Financial Planning firm wants every new client meeting to start from a data-backed suggestion instead of a blank page. Given a client's <strong>age, annual income, family status, health status, risk tolerance, years to retirement, existing retirement savings, dependent count,</strong> and whether an <strong>employer plan</strong> is available, the model predicts which of <strong>six retirement products</strong> is the best starting point for the planner's conversation: <em>Roth IRA, Traditional IRA, 401(k) Rollover to IRA, Fixed Annuity, Target-Date Retirement Fund,</em> or <em>Managed Growth Portfolio</em>. This is a <strong>six-class classification</strong> problem, built as a scikit-learn <code>Pipeline</code> over a mix of numeric and categorical client attributes.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">1.1 <span class="step-title">&mdash; Why the humble baseline isn't the whole story</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>The features interact in ways that aren't obvious from any single column: a <strong>younger</strong> client with <strong>poor health</strong> and <strong>dependents</strong> may still favor growth over guaranteed income, while an <strong>older</strong> client in <strong>excellent health</strong> with <strong>high risk tolerance</strong> might reasonably skip an annuity entirely &mdash; the right model has to learn these interactions, not just the marginal effect of any one feature.</li>
+          <li>The classes are <strong>imbalanced</strong>: most historical recommendations cluster around Roth/Traditional IRA and Target-Date Funds, while Fixed Annuity and Managed Growth Portfolio are comparatively rare &mdash; so, exactly as in any imbalanced classification problem, <strong>macro F1</strong> (not accuracy) is the metric that actually reflects whether the model serves every product category, not just the popular ones.</li>
+          <li>A Data Scientist has limited time to hand-tune one or two algorithm families before the model needs to ship &mdash; which is precisely the gap AutoML is built to close, as Section 3 lays out.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. CONCEPTS -->
+  <section id="concepts" class="mb-5">
+    <h2 class="section-title">2. What Is AutoML &mdash; Core Concepts</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>AutoML</strong> (Automated Machine Learning) is a search process: given training data, a task type (classification here), and a time or trial budget, it automatically tries many combinations of <strong>algorithm, hyperparameters, and preprocessing</strong>, scores each one with cross-validation on the same held-out folds, and returns the best-performing candidate &mdash; plus a full record of everything it tried. It is a search technique, not a separate kind of model; the output is still an ordinary scikit-learn-compatible estimator that can be inspected, explained, and deployed like any other.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table mb-4">
+        <thead><tr><th>Term</th><th>What it means here</th><th>Who/what controls it</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Search space</strong></td><td>The full set of algorithms, hyperparameter ranges, and preprocessing options AutoML is allowed to try.</td><td><span class="badge badge-manual">Manual</span> &mdash; the data scientist defines the boundaries (Section 5)</td></tr>
+          <tr><td><strong>Trial</strong></td><td>One specific combination from the search space, fit and cross-validated once.</td><td><span class="badge badge-auto">Automated</span> &mdash; AutoML proposes and runs it</td></tr>
+          <tr><td><strong>Leaderboard</strong></td><td>Every trial's algorithm, configuration, and cross-validated score, ranked.</td><td><span class="badge badge-auto">Automated</span> &mdash; logged automatically per trial</td></tr>
+          <tr><td><strong>Decision metric</strong></td><td>Macro F1 on the held-out folds &mdash; the single number that ranks trials, chosen because the six product classes are imbalanced.</td><td><span class="badge badge-manual">Manual</span> &mdash; the data scientist picks the metric to optimize</td></tr>
+          <tr><td><strong>Time / trial budget</strong></td><td>How long (or how many trials) the search is allowed to run before returning its best answer so far.</td><td><span class="badge badge-manual">Manual</span> &mdash; set as a parameter of the AutoML run</td></tr>
+          <tr><td><strong>Fairness &amp; suitability review</strong></td><td>Checking the winning model doesn't systematically disadvantage a group, and that its recommendations are appropriate financial advice.</td><td><span class="badge badge-guardrail">Guardrail</span> &mdash; never automated (Section 10)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. WHY -->
+  <section id="why" class="mb-5">
+    <h2 class="section-title">3. Why Data Scientists Reach for AutoML</h2>
+
+    <div class="step-box">
+      <div class="step-bar">3.1 <span class="step-title">&mdash; The combinatorics a deadline doesn't allow you to try by hand</span></div>
+      <div class="step-body">
+        <p>For the retirement-product model there are at least six reasonable algorithm families (Random Forest, Extra Trees, LightGBM, XGBoost, L1-regularized Logistic Regression, k-Nearest Neighbors), each with its own handful of meaningfully different hyperparameters, and at least two defensible ways to encode <code>family_status</code> and <code>health_status</code> (one-hot vs. target encoding). Multiplied out, that's hundreds of plausible configurations &mdash; far more than a Data Scientist can fit and cross-validate by hand before a delivery deadline.</p>
+        <ul class="checklist mb-0">
+          <li><strong>Breadth of search:</strong> AutoML tries algorithm families a Data Scientist might not reach for by default (e.g. gradient-boosted trees vs. their usual Random Forest go-to), simply because trying one more family costs the tool nothing extra.</li>
+          <li><strong>Consistent evaluation:</strong> every trial is scored with the exact same cross-validation folds and metric, removing the risk of accidentally comparing configurations tuned against slightly different splits.</li>
+          <li><strong>A full paper trail for free:</strong> the leaderboard (Section 7) is a byproduct of the search, not extra work &mdash; useful later for model-risk documentation in a regulated setting like this one.</li>
+          <li><strong>Frees the Data Scientist's time for the part that matters:</strong> feature engineering, label-quality review, fairness checking, and interpreting results &mdash; the parts of Section 11 that AutoML cannot do.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. BASELINE -->
+  <section id="baseline" class="mb-5">
+    <h2 class="section-title">4. Step 1 &mdash; A Hand-Built scikit-learn Baseline</h2>
+
+    <div class="step-box">
+      <div class="step-bar">4.1 <span class="step-title">&mdash; What a Data Scientist can realistically try in an afternoon</span></div>
+      <div class="step-body">
+        <p>Before reaching for AutoML at all, it's worth building the baseline a competent Data Scientist would ship under normal time pressure: one preprocessing scheme, one algorithm family, a small hand-picked hyperparameter grid.</p>
+        <pre><code class="language-python">from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import GridSearchCV
+
+numeric_features = [
+    "age", "annual_income", "years_to_retirement",
+    "existing_retirement_savings", "dependents_count",
+]
+categorical_features = [
+    "family_status", "health_status", "risk_tolerance", "employer_plan_available",
+]
+
+preprocess = ColumnTransformer([
+    ("num", StandardScaler(), numeric_features),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categorical_features),
+])
+
+baseline_pipe = Pipeline([
+    ("preprocess", preprocess),
+    ("clf", RandomForestClassifier(random_state=42, class_weight="balanced")),
+])
+
+param_grid = {
+    "clf__n_estimators": [200, 400],
+    "clf__max_depth": [None, 15],
+}
+grid = GridSearchCV(baseline_pipe, param_grid, scoring="f1_macro", cv=5, n_jobs=-1)
+grid.fit(X_train, y_train)
+
+print("Baseline best params:", grid.best_params_)
+print("Baseline CV macro F1:", grid.best_score_)</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">4.2 <span class="step-title">&mdash; What this baseline never gets a chance to try</span></div>
+      <div class="step-body">
+        <p>This grid covers <strong>4 combinations</strong> of one algorithm. It never tests whether gradient-boosted trees separate the six product classes better than a Random Forest, never tries target-encoding <code>health_status</code> instead of one-hot, never tests a smaller or larger feature set, and never explores learning-rate/regularization hyperparameters that only exist for boosting models. None of that is a mistake &mdash; it's simply what's practical to explore by hand in the time available, which is exactly the gap Section 5 onward addresses.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. SEARCH SPACE -->
+  <section id="searchspace" class="mb-5">
+    <h2 class="section-title">5. Step 2 &mdash; What AutoML Actually Searches</h2>
+
+    <div class="step-box">
+      <div class="step-bar">5.1 <span class="step-title">&mdash; The dimensions of the search, and who sets the boundaries</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Dimension</th><th>What varies across trials</th><th>Set by</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Algorithm family</strong></td><td>LightGBM, XGBoost, Random Forest, Extra Trees, L1-regularized Logistic Regression, k-Nearest Neighbors, ...</td><td><span class="badge badge-manual">Manual</span> allow-list, <span class="badge badge-auto">Automated</span> selection within it</td></tr>
+              <tr><td><strong>Hyperparameters per family</strong></td><td>e.g. for LightGBM: <code>num_leaves</code>, <code>learning_rate</code>, <code>min_child_samples</code>, <code>n_estimators</code>, <code>reg_alpha</code></td><td><span class="badge badge-auto">Automated</span> &mdash; searched, not grid-listed by hand</td></tr>
+              <tr><td><strong>Categorical encoding</strong></td><td>One-hot vs. frequency vs. target encoding for <code>family_status</code> and <code>health_status</code></td><td><span class="badge badge-auto">Automated</span> in most AutoML tools</td></tr>
+              <tr><td><strong>Scaling / imputation</strong></td><td>Standard vs. robust scaling for numeric features; median vs. iterative imputation for any missing <code>annual_income</code></td><td><span class="badge badge-auto">Automated</span></td></tr>
+              <tr><td><strong>Class imbalance handling</strong></td><td>Class weighting vs. resampling for the rarer Fixed Annuity / Managed Growth Portfolio classes</td><td><span class="badge badge-manual">Manual</span> setting, applied automatically per trial</td></tr>
+              <tr><td><strong>Cross-validation strategy</strong></td><td>Number of folds, stratification by product class</td><td><span class="badge badge-manual">Manual</span> configuration</td></tr>
+              <tr><td><strong>Time / trial budget</strong></td><td>How long the search runs before returning its current best</td><td><span class="badge badge-manual">Manual</span> &mdash; a business trade-off, not a model property</td></tr>
+              <tr><td><strong>Decision metric</strong></td><td>Macro F1, chosen for the same class-imbalance reason as the baseline</td><td><span class="badge badge-manual">Manual</span> &mdash; AutoML optimizes whatever metric it's told to</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-yellow mb-0">
+      <div class="card-body py-2 small">
+        <strong>Worth remembering:</strong> AutoML only ever searches within the boundaries a human sets. If nobody excludes an inappropriate feature or an overly opaque model family from the allow-list, AutoML will happily consider it &mdash; the search space itself is a design decision, not something to accept as given (Section 10 and 11 return to this).
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. RUNNING -->
+  <section id="running" class="mb-5">
+    <h2 class="section-title">6. Step 3 &mdash; Running AutoML on the Same Data</h2>
+
+    <div class="step-box">
+      <div class="step-bar">6.1 <span class="step-title">&mdash; Same train/test split, same metric, different search strategy</span></div>
+      <div class="step-body">
+        <p>To make the comparison in Section 8 fair, the AutoML run uses the <strong>identical</strong> <code>X_train</code>/<code>y_train</code> the baseline used, and optimizes the <strong>identical</strong> macro-F1 metric. Only the search strategy changes. This example uses <a href="#landscape">FLAML</a>, a lightweight, scikit-learn-compatible AutoML library; the same shape of call works with the other tools in Section 14.</p>
+        <pre><code class="language-python">from flaml import AutoML
+import mlflow
+
+automl = AutoML()
+
+automl_settings = {
+    "time_budget": 600,      # seconds -- the business trade-off from Section 5
+    "metric": "macro_f1",
+    "task": "classification",
+    "estimator_list": ["lgbm", "xgboost", "rf", "extra_tree", "lrl1", "kneighbor"],
+    "eval_method": "cv",
+    "n_splits": 5,
+    "log_file_name": "retirement_product_automl.log",
+}
+
+with mlflow.start_run(run_name="automl_search"):
+    automl.fit(X_train=X_train, y_train=y_train, **automl_settings)
+
+    mlflow.log_params(automl_settings)
+    mlflow.log_metric("best_cv_macro_f1", 1 - automl.best_loss)
+    mlflow.sklearn.log_model(automl.model.estimator, artifact_path="model")
+
+print("Best estimator type:", automl.best_estimator)
+print("Best config:", automl.best_config)
+print("Best CV macro F1:", 1 - automl.best_loss)</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. LEADERBOARD -->
+  <section id="leaderboard" class="mb-5">
+    <h2 class="section-title">7. Step 4 &mdash; Reading the Leaderboard</h2>
+
+    <div class="step-box">
+      <div class="step-bar">7.1 <span class="step-title">&mdash; Every trial, ranked, logged automatically</span></div>
+      <div class="step-body">
+        <p>The point of the leaderboard is not just "what won" &mdash; it's the full record of what was tried, which is exactly the audit trail a hand-run grid search doesn't produce on its own.</p>
+        <pre><code class="language-python">import pandas as pd
+
+leaderboard = pd.DataFrame([
+    {
+        "estimator": est,
+        "best_config": automl.best_config_per_estimator.get(est),
+        "macro_f1": 1 - automl.best_loss_per_estimator.get(est, 1.0),
+    }
+    for est in automl.estimator_list
+]).sort_values("macro_f1", ascending=False)
+
+print(leaderboard.to_string(index=False))</code></pre>
+        <div class="table-responsive mt-3">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Estimator</th><th>Key hyperparameters found</th><th>CV macro F1</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td><strong>LightGBM</strong></td><td><code>num_leaves=47, learning_rate=0.06, n_estimators=380</code></td><td><strong>0.84</strong></td><td>Winner &mdash; best split on the health &times; risk_tolerance interaction</td></tr>
+              <tr><td>XGBoost</td><td><code>max_depth=6, learning_rate=0.08, n_estimators=310</code></td><td>0.83</td><td>Close second, similar family to the winner</td></tr>
+              <tr><td>Random Forest</td><td><code>n_estimators=400, max_depth=None</code></td><td>0.79</td><td>Roughly matches the hand-tuned baseline (Section 4)</td></tr>
+              <tr><td>Extra Trees</td><td><code>n_estimators=350, max_depth=20</code></td><td>0.77</td><td>Slightly behind Random Forest here</td></tr>
+              <tr><td>Logistic Regression (L1)</td><td><code>C=0.35</code></td><td>0.68</td><td>Underfits &mdash; can't capture feature interactions</td></tr>
+              <tr><td>k-Nearest Neighbors</td><td><code>n_neighbors=15</code></td><td>0.64</td><td>Hurt by the high-dimensional one-hot categorical space</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 mb-0 small text-muted">Numbers above are illustrative &mdash; the actual ranking on real client data depends entirely on your feature distributions and label quality, which is exactly why the leaderboard, not intuition, decides the winner.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. COMPARE -->
+  <section id="compare" class="mb-5">
+    <h2 class="section-title">8. Step 5 &mdash; Baseline vs. AutoML, Head to Head</h2>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-purple); color:#fff;">Manual baseline (Section 4)</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Algorithm families tried:</strong> 1 (Random Forest)</p>
+            <p class="mb-1"><strong>Configurations tried:</strong> 4</p>
+            <p class="mb-1"><strong>Data Scientist time:</strong> roughly an afternoon</p>
+            <p class="mb-0"><strong>CV macro F1:</strong> 0.79</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-green); color:#fff;">AutoML search (Sections 6&ndash;7)</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Algorithm families tried:</strong> 6</p>
+            <p class="mb-1"><strong>Configurations tried:</strong> dozens per family within the time budget</p>
+            <p class="mb-1"><strong>Data Scientist time:</strong> minutes to configure; compute runs unattended</p>
+            <p class="mb-0"><strong>CV macro F1:</strong> 0.84</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">8.1 <span class="step-title">&mdash; Where the extra five points actually came from</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>A different algorithm family:</strong> gradient-boosted trees (LightGBM) found sharper decision boundaries on the health-status &times; risk-tolerance interaction than the Random Forest the Data Scientist defaulted to.</li>
+          <li><strong>A hyperparameter region the hand grid never covered:</strong> the winning <code>learning_rate</code>/<code>num_leaves</code> combination isn't something a 4-point grid over Random Forest parameters could have found, because it doesn't exist in that algorithm family at all.</li>
+          <li><strong>Categorical encoding the Data Scientist didn't have time to A/B by hand:</strong> the search space allowed target encoding for <code>health_status</code> as an alternative to one-hot &mdash; the winning trial used it.</li>
+          <li><strong>Still not free:</strong> a five-point macro-F1 gain is real, but it came from broader search, not from AutoML understanding the business problem better &mdash; it doesn't know these are regulated financial recommendations, which is exactly what Sections 9&ndash;11 exist to check before anything reaches a client.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. EXPLAINABILITY -->
+  <section id="explainability" class="mb-5">
+    <h2 class="section-title">9. Explainability &mdash; Why This Product, For This Customer</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">A higher leaderboard score is not, by itself, something a planner can hand to a client as a reason. Every recommendation needs a <strong>feature-level explanation</strong> a compliance reviewer and a planner can both read &mdash; which is straightforward for the winning LightGBM model using SHAP, since it's still an ordinary tree-based scikit-learn-compatible estimator.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">9.1 <span class="step-title">&mdash; Computing a per-customer explanation</span></div>
+      <div class="step-body">
+        <pre><code class="language-python">import shap
+
+winning_model = automl.model.estimator   # the underlying LightGBM booster
+explainer = shap.TreeExplainer(winning_model)
+
+# a 62-year-old client, fair health, conservative risk tolerance, 3 years to retirement
+sample_customer = X_test.loc[[482]]
+shap_values = explainer.shap_values(sample_customer)
+
+shap.plots.bar(shap_values[0])</code></pre>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">9.2 <span class="step-title">&mdash; What a planner and a compliance reviewer actually see</span></div>
+      <div class="step-body">
+        <p>For that client, the model predicts <strong>Fixed Annuity</strong> with 0.81 confidence. The SHAP breakdown renders as something like this:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Feature</th><th>This client's value</th><th>Push toward Fixed Annuity</th></tr></thead>
+            <tbody>
+              <tr><td><strong>health_status</strong></td><td>Fair</td><td class="text-danger">Strong &mdash; guaranteed income valued more than growth potential</td></tr>
+              <tr><td><strong>years_to_retirement</strong></td><td>3</td><td class="text-danger">Strong &mdash; too short a horizon to ride out market volatility</td></tr>
+              <tr><td><strong>risk_tolerance</strong></td><td>Conservative</td><td class="text-danger">Moderate &mdash; consistent with a guaranteed-income product</td></tr>
+              <tr><td><strong>existing_retirement_savings</strong></td><td>$410,000</td><td>Slight, away &mdash; large enough that some growth exposure is defensible</td></tr>
+              <tr><td><strong>dependents_count</strong></td><td>0</td><td>Negligible</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 mb-0">Three consistent, individually sensible reasons point the same direction &mdash; that's the kind of explanation a planner can actually use in conversation, and a compliance reviewer can file. A recommendation whose top features were something like a data-entry field or an ID column, by contrast, is exactly the red flag that should stop a promotion before it ships (Section 10).</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. GUARDRAILS -->
+  <section id="guardrails" class="mb-5">
+    <h2 class="section-title">10. Guardrails &mdash; This Is Regulated Financial Advice</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">A model that recommends retirement products sits squarely under suitability and fiduciary obligations (e.g. Regulation Best Interest in the U.S.). A higher macro F1 on a leaderboard is never, by itself, a reason to let a model's output reach a client unreviewed.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">&mdash; Checks that stay manual, regardless of how good the leaderboard looks</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Proxy-discrimination check:</strong> <code>health_status</code> can correlate with disability status, and <code>family_status</code> can correlate with age or marital protected classes &mdash; verify the model isn't using these as a stand-in for a protected characteristic rather than a genuine suitability signal.</li>
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Disparate-impact review:</strong> compare recommendation-rate and accuracy across demographic slices before promotion, not just the single aggregate macro F1 on the leaderboard.</li>
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Human advisor sign-off:</strong> the model's output is a starting suggestion for the planner's conversation, never the final recommendation delivered to a client without review.</li>
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Explainability attached to every recommendation:</strong> the SHAP breakdown from Section 9 should be filed alongside every automated suggestion for the compliance record, not generated only when someone asks.</li>
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Leakage check:</strong> confirm no feature in the training data (e.g. a field only populated <em>after</em> a product was purchased) is leaking the outcome back into the input.</li>
+          <li><span class="badge badge-guardrail">Guardrail</span>&nbsp;<strong>Model-risk documentation:</strong> the full leaderboard, the chosen config, the fairness review, and the sign-off decision belong in an auditable record &mdash; the leaderboard from Section 7 is a start, not the whole file.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. VALUE ADD -->
+  <section id="valueadd" class="mb-5">
+    <h2 class="section-title">11. Where the Data Scientist Still Adds Value</h2>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">&mdash; The parts no search budget can substitute for</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li><strong>Problem framing:</strong> deciding that six discrete product classes (rather than, say, a ranked shortlist of two or three eligible products) is the right shape for this decision in the first place.</li>
+          <li><strong>Feature engineering with domain knowledge:</strong> deriving <code>years_to_retirement</code> correctly from birth date and a target retirement age, and defining <code>health_status</code> categories in a way that's meaningful for suitability without becoming a disability proxy.</li>
+          <li><strong>Label-quality review:</strong> checking whether the historical <code>recommended_product</code> labels reflect genuinely good outcomes from certified planners, or simply encode whatever biases past recommendations already had &mdash; AutoML will happily optimize toward biased labels just as confidently as good ones.</li>
+          <li><strong>Choosing the right metric, not just a metric:</strong> macro F1 treats every misclassification equally, but recommending an illiquid Fixed Annuity to someone who actually needs near-term liquidity is a costlier mistake than the reverse &mdash; a cost-sensitive evaluation may matter more here than the leaderboard's headline number.</li>
+          <li><strong>Setting and reviewing the search space itself</strong> (Section 5): excluding model families that are too opaque for a compliance-explainability requirement, and setting a time budget that matches the business's actual retraining cadence.</li>
+          <li><strong>The Section 9 and 10 review</strong> that turns "a model won a search" into "a model is fit to inform financial advice."</li>
+          <li><strong>Monitoring after deployment:</strong> AutoML produces one snapshot; watching for drift as tax law, product shelf, and client demographics change over time is an ongoing human responsibility.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 12. PRODUCTIONIZE -->
+  <section id="productionize" class="mb-5">
+    <h2 class="section-title">12. Productionizing the Winner</h2>
+
+    <div class="step-box">
+      <div class="step-bar">12.1 <span class="step-title">&mdash; Register it like any other model &mdash; AutoML doesn't change this step</span></div>
+      <div class="step-body">
+        <p>Once the winning AutoML model clears the Section 10 review, it's registered exactly the way any hand-built model would be &mdash; the search process changes how the model was found, not how it's deployed.</p>
+        <pre><code class="language-python">from mlflow.tracking import MlflowClient
+
+MODEL_NAME = "advisory_prod.retirement_ml.product_recommender"
+
+client = MlflowClient()
+model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
+mv = mlflow.register_model(model_uri, MODEL_NAME)
+
+client.set_model_version_tag(MODEL_NAME, mv.version, "source", "automl_flaml")
+client.set_model_version_tag(MODEL_NAME, mv.version, "cv_macro_f1", "0.84")
+client.set_registered_model_alias(MODEL_NAME, "production", mv.version)</code></pre>
+        <p class="mt-2 mb-0">If this model will be periodically re-searched as new client outcomes arrive, the retraining cycle itself &mdash; run AutoML again, compare the new winner to the current production model, promote only if it clears a margin &mdash; is the same <strong>champion/challenger</strong> pattern used for any other production model; see the companion playbook <em>Champion vs. Challenger on Databricks &amp; MLflow</em> for that automation in full.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 13. AUTOML VS MLFLOW -->
+  <section id="automl-vs-mlflow" class="mb-5">
+    <h2 class="section-title">13. AutoML vs. MLflow &mdash; Different Layers, Not Competitors</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">This is one of the most common points of confusion for teams new to both tools: <strong>AutoML answers "which model should I use?"</strong>; <strong>MLflow answers "how do I track, compare, version, and deploy whatever model I end up with?"</strong> They sit at different layers of the same workflow &mdash; AutoML is a search technique that produces candidate models, and MLflow is the record-keeping and lifecycle layer underneath <em>any</em> model, whether it came from an AutoML search, the Section 4 hand-built baseline, or a plain notebook experiment.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.1 <span class="step-title">&mdash; What each one actually is</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th></th><th>AutoML (e.g. FLAML)</th><th>MLflow</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Job</strong></td><td>Searches algorithms, hyperparameters, and preprocessing to find a good model</td><td>Tracks, versions, and serves whatever model it's given</td></tr>
+              <tr><td><strong>Input</strong></td><td>Training data, a task type, a metric, a time/trial budget</td><td>Any fitted model, its parameters, and its metrics &mdash; regardless of how it was produced</td></tr>
+              <tr><td><strong>Output</strong></td><td>One winning estimator plus a leaderboard of trials (Section 7)</td><td>A queryable experiment history, a governed model registry, and deployable aliases (Section 12)</td></tr>
+              <tr><td><strong>Knows about the other tool?</strong></td><td>No &mdash; FLAML has no concept of a registry, an alias, or a promotion decision</td><td>No &mdash; MLflow has no concept of a search space, a trial budget, or an algorithm allow-list</td></tr>
+              <tr><td><strong>Runs without the other?</strong></td><td>Yes &mdash; prints its winner to a notebook cell and nothing is kept</td><td>Yes &mdash; equally happy tracking a single hand-fit <code>RandomForestClassifier</code> with no search involved</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.2 <span class="step-title">&mdash; How they complement each other in this workflow</span></div>
+      <div class="step-body">
+        <p>Section 6 already showed the pattern: the AutoML run happens <em>inside</em> an <code>mlflow.start_run()</code> block, so every trial's parameters, metric, and model artifact land in MLflow Tracking exactly the way the Section 4 baseline's would. Nothing about that requires a special integration &mdash; it's the same <code>mlflow.log_params</code> / <code>mlflow.log_metric</code> / <code>mlflow.sklearn.log_model</code> calls either way.</p>
+        <ul class="checklist mb-0">
+          <li><strong>MLflow gives AutoML a memory:</strong> without it, the Section 7 leaderboard exists only for the duration of the notebook session &mdash; there's no way to reopen last quarter's AutoML search, see what it tried, or reload its winning model months later.</li>
+          <li><strong>MLflow makes AutoML's output comparable across cycles:</strong> re-running AutoML on fresher client data next quarter produces a new leaderboard; only MLflow's Tracking history lets you compare this quarter's best trial against last quarter's champion on the same footing (the same champion/challenger pattern from Section 12).</li>
+          <li><strong>MLflow is what makes the Section 10 guardrails auditable:</strong> the fairness review, the explainability artifact, and the sign-off decision have somewhere permanent to live &mdash; tags and artifacts on a registered model version &mdash; instead of a Slack message or a comment in a notebook.</li>
+          <li><strong>AutoML gives MLflow something better to track, faster:</strong> without AutoML, a Data Scientist manually runs and logs each configuration one at a time; AutoML fills the same Tracking store with a far broader, systematically-searched set of candidates in the same wall-clock time.</li>
+          <li><strong>The registry doesn't care which one produced the winner:</strong> <code>mlflow.register_model()</code> in Section 12 is identical whether <code>model_uri</code> points at the AutoML winner or the hand-tuned baseline &mdash; promotion, aliasing, and rollback work the same way either way.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.3 <span class="step-title">&mdash; Why you generally want both</span></div>
+      <div class="step-body">
+        <p>Using AutoML <em>without</em> MLflow (or an equivalent tracking layer) means every search cycle starts from zero context &mdash; no way to prove to a compliance reviewer what was tried, no way to tell if this quarter's re-search actually improved on last quarter's champion, and no governed way to promote or roll back a winner. Using MLflow <em>without</em> AutoML is completely reasonable and common &mdash; it tracks the Section 4 baseline just fine &mdash; but then the Data Scientist is manually generating every experiment MLflow has to track, which is exactly the bottleneck Section 3 describes. Together, AutoML supplies breadth of search and MLflow supplies memory, comparability, and governance over the results &mdash; neither one substitutes for the other.</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">13.4 <span class="step-title">&mdash; Odd cases where using both doesn't make sense</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-3">
+            <thead><tr><th>Situation</th><th>What to skip</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Early, throwaway EDA</strong> &mdash; "is this problem even learnable from these features?"</td>
+                <td>Skip MLflow tracking</td>
+                <td>A quick sanity-check fit isn't a candidate for production and won't be compared against anything later &mdash; logging it formally is overhead with no payoff. Run AutoML for a fast read on achievable performance, look at the number, move on.</td>
+              </tr>
+              <tr>
+                <td><strong>Compliance mandates one specific, pre-approved model family</strong> (e.g. a scorecard-style logistic regression the firm's model-risk team has already approved for this product line)</td>
+                <td>Skip AutoML's broad search</td>
+                <td>A wide algorithm search can only surface models compliance won't accept anyway &mdash; the search space has already been narrowed to one family by policy, so there's nothing left for AutoML to add over ordinary hyperparameter tuning. Still track that tuning in MLflow.</td>
+              </tr>
+              <tr>
+                <td><strong>The problem is small and well-understood</strong> &mdash; a handful of features, one obviously appropriate algorithm, and a Data Scientist who already knows roughly which hyperparameters matter</td>
+                <td>Skip AutoML</td>
+                <td>Configuring and running a search costs more Data Scientist time than just hand-tuning the two or three parameters that actually move the needle &mdash; the combinatorial problem Section 3 describes doesn't exist here. MLflow is still worth using to track the (few) runs.</td>
+              </tr>
+              <tr>
+                <td><strong>A disposable hackathon-style prototype</strong> that exists to answer one yes/no question and will never be deployed</td>
+                <td>Skip both</td>
+                <td>Neither a governed registry nor a searched leaderboard serves a decision that ends when the prototype answers its one question &mdash; the overhead of either tool outweighs a result nobody will revisit or promote.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card shadow-sm accent-yellow mb-0">
+          <div class="card-body py-2 small">
+            <strong>The common thread:</strong> both tools earn their keep only when a result needs to be <em>found efficiently</em> (AutoML's job) or <em>trusted and reused later</em> (MLflow's job). A one-off answer that will be thrown away tomorrow needs neither; a model destined for a client-facing recommendation, like this one, needs both.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. LANDSCAPE -->
+  <section id="landscape" class="mb-5">
+    <h2 class="section-title">14. AutoML Tool Landscape</h2>
+
+    <div class="step-box">
+      <div class="step-bar">13.1 <span class="step-title">&mdash; A few well-known options and where each fits</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Tool</th><th>Where it fits</th></tr></thead>
+            <tbody>
+              <tr><td><strong>FLAML</strong></td><td>Lightweight, fast, scikit-learn-compatible; a good default for tabular problems like this one, minimal setup.</td></tr>
+              <tr><td><strong>Auto-sklearn</strong></td><td>Also scikit-learn-based; adds meta-learning (warm-starting the search from similar past datasets) and automatic ensembling.</td></tr>
+              <tr><td><strong>TPOT</strong></td><td>Uses genetic programming to evolve entire preprocessing-plus-model pipelines, not just tune one estimator.</td></tr>
+              <tr><td><strong>H2O AutoML</strong></td><td>Runs a broad sweep of algorithms plus stacked ensembles; scales to larger data via the H2O cluster runtime.</td></tr>
+              <tr><td><strong>AutoGluon</strong></td><td>Strong out-of-the-box results on tabular data through heavy automatic ensembling/stacking, minimal tuning required.</td></tr>
+              <tr><td><strong>Databricks AutoML</strong></td><td>Managed, notebook-integrated search that logs every trial straight into MLflow Tracking &mdash; convenient if the rest of the stack (as in Section 12) is already Databricks/MLflow.</td></tr>
+              <tr><td><strong>Azure / Vertex AutoML</strong></td><td>Fully managed cloud AutoML services with built-in deployment endpoints, useful when the model will be served from the same cloud platform.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 14. COMPARISON -->
+  <section id="comparison" class="mb-5">
+    <h2 class="section-title">15. Manual vs. AutoML &mdash; Quick Reference</h2>
+
+    <div class="row g-4 mb-4">
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-purple); color:#fff;">Manual (hand-built)</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Strength:</strong> deep, deliberate control over every choice &mdash; features, encoding, algorithm, regularization</p>
+            <p class="mb-1"><strong>Weakness:</strong> limited by the Data Scientist's time and default habits &mdash; a handful of configurations, realistically</p>
+            <p class="mb-1"><strong>Best for:</strong> small, well-understood problems, or when the search space itself needs to be tightly restricted for compliance reasons</p>
+            <p class="mb-0"><strong>Audit trail:</strong> only as good as the notebook history someone kept</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header fw-bold" style="background:var(--biz-green); color:#fff;">AutoML (searched)</div>
+          <div class="card-body">
+            <p class="mb-1"><strong>Strength:</strong> explores far more of the algorithm/hyperparameter/preprocessing space than is practical by hand, in less wall-clock time</p>
+            <p class="mb-1"><strong>Weakness:</strong> knows nothing about fairness, suitability, or business cost asymmetries unless a human builds those into the metric or the review step</p>
+            <p class="mb-1"><strong>Best for:</strong> tabular problems with enough data and a clear, well-chosen decision metric</p>
+            <p class="mb-0"><strong>Audit trail:</strong> a full leaderboard of every trial, logged automatically</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm accent-blue mb-0">
+      <div class="card-body">
+        <p class="mb-0">These aren't competing options for this model &mdash; the baseline in Section 4 and the AutoML search in Sections 6&ndash;7 are two stages of the <em>same</em> workflow. The baseline sets a sanity-check floor and ships fast if the deadline demands it; the AutoML search spends compute, not Data Scientist hours, to see how much further the same data can go before a human reviews and signs off on the winner.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 15. CHECKLIST -->
+  <section id="checklist" class="mb-5">
+    <h2 class="section-title">16. End-to-End Checklist</h2>
+
+    <div class="step-box">
+      <div class="step-bar">16.1 <span class="step-title">&mdash; Before letting an AutoML-selected model near a client recommendation</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>A hand-built baseline exists and is scored on the same metric, so the AutoML result has something concrete to beat.</li>
+          <li>The search space (algorithm allow-list, encoding options, time budget) was set deliberately, not left at library defaults.</li>
+          <li>Macro F1 (or another imbalance-aware, cost-aware metric) was the metric optimized &mdash; not plain accuracy.</li>
+          <li>The full leaderboard, not just the winning trial, is logged for the model-risk record.</li>
+          <li>The winning model's decisions are explainable per-customer (SHAP or equivalent), and that explanation is attached to every recommendation.</li>
+          <li>A fairness/disparate-impact review across demographic slices has been run and documented, not assumed.</li>
+          <li>A human financial advisor reviews and owns the final recommendation delivered to any client.</li>
+          <li>The model is registered and versioned like any other production model, with a plan for periodic re-search and champion/challenger comparison as new outcomes accumulate.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    MLOps Playbook &mdash; AutoML basics for a scikit-learn retirement-product recommender. Search results, leaderboard numbers, and time budgets are illustrative &mdash; tune them to your data volume, compliance requirements, and risk tolerance.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

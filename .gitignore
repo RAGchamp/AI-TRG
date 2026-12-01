@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# 47 MB source PDF; not linked from any page
+AI-BOOKS/AI-Books.pdf

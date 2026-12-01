@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Productionize a Scikit-learn Model in Databricks</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/vs2015.min.css">
+<style>
+  :root{
+    --biz-blue:#0d6efd;
+    --biz-blue-light:#6ea8fe;
+    --biz-blue-dark:#084298;
+    --biz-yellow:#ffc107;
+    --biz-red:#dc3545;
+    --biz-green:#198754;
+    --biz-purple:#6f42c1;
+    --nav-blue:#04264d;
+    --nav-yellow:#ffd60a;
+    --azure:#0078d4;
+  }
+  body{ background:#f7f8fa; margin:0; }
+
+  /* Sticky top nav */
+  .topnav{
+    position:sticky; top:0; z-index:1030;
+    background:var(--nav-blue);
+    color:var(--nav-yellow);
+    padding:.9rem 1.5rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.25);
+  }
+  .topnav .brand{ display:inline-flex; align-items:center; text-decoration:none; }
+  .topnav .brand-logo{ height:44px; width:auto; display:block; }
+  .topnav .tagline{
+    font-weight:600; font-size:1.05rem; color:var(--nav-yellow);
+    letter-spacing:.15em; word-spacing:.6em; font-style:italic;
+  }
+  @media (max-width:576px){
+    .topnav{ flex-direction:column; text-align:center; gap:.4rem; padding:.75rem 1rem; }
+  }
+
+  section[id]{ scroll-margin-top:84px; }
+  html{ scroll-behavior:smooth; }
+
+  .hero{
+    background:linear-gradient(120deg, #04264d 0%, #0d6efd 55%, #0078d4 100%);
+    color:#fff;
+  }
+  .hero code{ color:#fff; background:rgba(255,255,255,.15); }
+  .accent-blue{ border-left:5px solid var(--biz-blue); }
+  .accent-green{ border-left:5px solid var(--biz-green); }
+  .accent-red{ border-left:5px solid var(--biz-red); }
+  .accent-yellow{ border-left:5px solid var(--biz-yellow); }
+  .accent-purple{ border-left:5px solid var(--biz-purple); }
+
+  .section-title{
+    display:inline-flex; align-items:center; gap:.6rem;
+    padding-bottom:.4rem; border-bottom:3px solid var(--azure);
+    margin-bottom:1.25rem;
+  }
+  .toc-num{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.8rem; height:1.8rem; border-radius:50%;
+    background:var(--biz-yellow); color:#2b2b2b; font-weight:700; font-size:.85rem;
+    margin-right:.5rem; flex:none;
+  }
+  .toc-list a{ text-decoration:none; color:#212529; }
+  .toc-list a:hover{ color:var(--azure); text-decoration:underline; }
+  .toc-item{ display:flex; align-items:center; padding:.4rem 0; }
+  .back-to-top{ font-size:.85rem; }
+  .color-key-dot{ width:.9rem; height:.9rem; border-radius:50%; display:inline-block; margin-right:.4rem; }
+  table thead th{ background:#eef3fb; }
+
+  /* Numbers / stat callout windows */
+  .code-window{ background:#084298; border-radius:.5rem; overflow:hidden; margin:1rem 0 1.5rem; box-shadow:0 .25rem .75rem rgba(0,0,0,.3); }
+  .code-window .code-titlebar{
+    background:#323233; color:#cccccc; padding:.45rem .9rem; font-size:.8rem;
+    display:flex; align-items:center; gap:.4rem; font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  .code-window .dot{ width:.7rem; height:.7rem; border-radius:50%; display:inline-block; }
+  .dot-red{ background:#ff5f56; } .dot-yellow{ background:#ffbd2e; } .dot-green{ background:#27c93f; }
+  .code-window .code-filename{ margin-left:.5rem; opacity:.85; }
+  .code-window pre{ margin:0 !important; padding:1rem 1.25rem !important; background:#084298 !important; overflow-x:auto; }
+  .code-window code, .code-window code *{ font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.85rem; background:transparent !important; color:#ffffff !important; font-weight:700 !important; text-shadow:none; }
+
+  .badge-tool{ background:#04264d; color:var(--nav-yellow); }
+
+  /* Step-by-step walkthrough boxes */
+  .step-box{
+    background:#e9ecef;
+    border-radius:.5rem;
+    overflow:hidden;
+    margin:0 0 1.25rem;
+    box-shadow:0 .15rem .5rem rgba(0,0,0,.12);
+  }
+  .step-box .step-bar{
+    background:var(--nav-blue);
+    color:#5BF527;
+    font-weight:700;
+    padding:.5rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .step-box .step-bar .step-title{ font-weight:700; }
+  .step-box .step-body{ padding:1rem 1.25rem; }
+  .step-box .step-body p:last-child{ margin-bottom:0; }
+  .step-box .step-body ul:last-child, .step-box .step-body ol:last-child{ margin-bottom:0; }
+
+  .checklist{ list-style:none; padding-left:0; }
+  .checklist li{ padding:.15rem 0 .15rem 1.7rem; position:relative; }
+  .checklist li::before{
+    content:"\2610"; position:absolute; left:0; top:0;
+    font-size:1.1rem; color:var(--azure); line-height:1.4;
+  }
+
+  main pre{ border-radius:.5rem; margin:0 0 1rem; overflow-x:auto; box-shadow:0 .15rem .5rem rgba(0,0,0,.18); }
+  main pre code.hljs{ padding:1rem 1.25rem; border-radius:.5rem; font-size:.82rem; line-height:1.55; font-family:'Fira Code',Consolas,Monaco,monospace; }
+  .diagram-pre{ background:#04264d; color:#e6edf3; border-radius:.5rem; padding:1.1rem 1.25rem; overflow-x:auto; font-family:'Fira Code',Consolas,Monaco,monospace; font-size:.8rem; line-height:1.5; box-shadow:0 .15rem .5rem rgba(0,0,0,.25); }
+  .lib-table{ font-size:.85rem; }
+  .lib-table td, .lib-table th{ vertical-align:top; }
+  .lib-table td:first-child{ white-space:nowrap; }
+
+  footer{ background:var(--nav-blue); }
+  footer a{ color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAV -->
+<div class="topnav">
+  <span class="brand"><img class="brand-logo" src="logo.svg" alt="RAG Champ"></span>
+  <div class="tagline">MLOps PLAYBOOK</div>
+</div>
+
+<!-- HERO -->
+<header class="hero py-5">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-9">
+        <span class="badge rounded-pill bg-warning text-dark mb-3">MLOps Runbook · <code style="background:rgba(0,0,0,.15);">Azure Databricks</code></span>
+        <h1 class="display-6 fw-bold">How to Productionize a Scikit-learn Model in Databricks</h1>
+        <p class="lead mb-0">A data scientist at a card issuer has a <strong>scikit-learn credit-card churn (attrition) classifier</strong> that works in a notebook. This is the step-by-step playbook an <strong>MLOps engineer</strong> follows to run that <em>same model artifact</em> two ways: as a <strong>scheduled batch job</strong> that scores millions of customers every night, and as a <strong>real-time endpoint</strong> that a <strong>FastAPI service on AKS</strong> calls to score <strong>one customer at a time</strong>. Along the way it shows exactly which <strong>environment variables</strong> control each path, where they live, and what happens when you change them.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container my-5">
+
+  <!-- COLOR KEY -->
+  <div class="mb-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body py-3">
+        <div class="row g-2 small text-center text-md-start">
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-blue);"></span>Blue — how it works / the mechanism</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-green);"></span>Green — the takeaway / do this</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-red);"></span>Red — the constraint / gotcha</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-yellow);"></span>Yellow — context &amp; numbers</div>
+          <div class="col-6 col-md-2"><span class="color-key-dot" style="background:var(--biz-purple);"></span>Purple — what's inside / the parts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <section id="toc" class="mb-5">
+    <h2 class="section-title">Table of Contents</h2>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="row toc-list">
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">0</span><a href="#picture">The Two Paths in One Picture</a></div>
+            <div class="toc-item"><span class="toc-num">1</span><a href="#model">The Example Model — Make It Production-Shaped</a></div>
+            <div class="toc-item"><span class="toc-num">2</span><a href="#registry">Track &amp; Register with MLflow + Unity Catalog</a></div>
+            <div class="toc-item"><span class="toc-num">3</span><a href="#repo">Repository Layout &amp; Databricks Asset Bundles</a></div>
+            <div class="toc-item"><span class="toc-num">4</span><a href="#batch">Path A — Batch Scoring Job</a></div>
+            <div class="toc-item"><span class="toc-num">5</span><a href="#serving">Path B — Real-Time Model Serving Endpoint</a></div>
+            <div class="toc-item"><span class="toc-num">6</span><a href="#fastapi">FastAPI on AKS Calling Databricks</a></div>
+          </div>
+          <div class="col-md-6">
+            <div class="toc-item"><span class="toc-num">7</span><a href="#envvars">Environment Variables — The Intricacies</a></div>
+            <div class="toc-item"><span class="toc-num">8</span><a href="#scenarios">"I Want To…" — Change Scenarios Playbook</a></div>
+            <div class="toc-item"><span class="toc-num">9</span><a href="#cicd">CI/CD &amp; Model Promotion</a></div>
+            <div class="toc-item"><span class="toc-num">10</span><a href="#monitoring">Monitoring &amp; Operations</a></div>
+            <div class="toc-item"><span class="toc-num">11</span><a href="#golive">Go-Live Checklist</a></div>
+            <div class="toc-item"><span class="toc-num">A</span><a href="#appendix">Appendix — Env Var Quick Reference</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0. PICTURE -->
+  <section id="picture" class="mb-5">
+    <h2 class="section-title">0. The Two Paths in One Picture</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">There is <strong>one model artifact</strong>, trained once and registered in <strong>Unity Catalog</strong> as <code>prod.ml.churn_model</code>. Two consumers load it: a <strong>Lakeflow (Workflows) job</strong> that scores a whole Delta table on a Spark cluster, and a <strong>Model Serving endpoint</strong> that wraps the model in a REST API for single-record calls. The FastAPI service in AKS never loads the model itself &mdash; it is a thin, authenticated HTTP client of the serving endpoint.</p>
+      </div>
+    </div>
+
+    <pre class="diagram-pre">                         ┌──────────────────────────────────────────┐
+  Notebook / train.py ──►│ MLflow run  →  Unity Catalog registry    │
+                         │ prod.ml.churn_model   v7 @champion       │
+                         │                       v8 @challenger     │
+                         └─────────┬───────────────────────┬────────┘
+                                   │ models:/…@champion    │ entity_version = 7
+          PATH A — BATCH           ▼                       ▼          PATH B — REAL TIME
+  ┌──────────────────────────────────────┐   ┌──────────────────────────────────────┐
+  │ Lakeflow Job  (nightly 02:00 UTC)    │   │ Model Serving endpoint               │
+  │  job cluster, spark_env_vars         │   │  churn-scoring-prod                  │
+  │  1. read  prod.crm.customer_features │   │  environment_vars, autoscaling       │
+  │  2. mlflow.pyfunc.spark_udf(model)   │   │  POST /serving-endpoints/…/invocations│
+  │  3. MERGE prod.ml.churn_predictions  │   │  inference table → Delta (audit)     │
+  └──────────────────────────────────────┘   └───────────────────▲──────────────────┘
+       millions of rows / run                                    │ HTTPS + Entra ID token
+                                                                 │ (Private Link)
+                                              ┌──────────────────┴───────────────────┐
+              User / CRM UI ──HTTPS──►        │ FastAPI pods on AKS                  │
+                                              │  POST /v1/churn/score  (1 customer)  │
+                                              │  ConfigMap + Key Vault / Workload ID │
+                                              └──────────────────────────────────────┘</pre>
+
+    <div class="table-responsive mt-3">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>Dimension</th><th>Path A &mdash; Batch job</th><th>Path B &mdash; Real-time endpoint</th></tr></thead>
+        <tbody>
+          <tr><td>Unit of work</td><td>A Delta table / partition (10<sup>5</sup>&ndash;10<sup>8</sup> rows)</td><td>One record (or a tiny micro-batch) per HTTP request</td></tr>
+          <tr><td>Latency target</td><td>Minutes; job must finish before an SLA (e.g. 06:00)</td><td>p95 &lt; 150 ms inside Databricks, &lt; 300 ms end-to-end</td></tr>
+          <tr><td>Compute</td><td>Ephemeral job cluster (or serverless jobs)</td><td>Always-on (or scale-to-zero) serverless serving containers</td></tr>
+          <tr><td>How model is resolved</td><td>By <strong>alias</strong> at run time (<code>@champion</code>)</td><td>By <strong>pinned version</strong> in endpoint config</td></tr>
+          <tr><td>Where config lives</td><td>Job parameters + cluster <code>spark_env_vars</code></td><td>Endpoint <code>environment_vars</code> + AKS ConfigMap/Secret</td></tr>
+          <tr><td>Output</td><td>Delta table <code>prod.ml.churn_predictions</code></td><td>JSON response + inference table row</td></tr>
+          <tr><td>Cost model</td><td>DBUs only while job runs</td><td>DBUs per provisioned concurrency per hour</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 1. MODEL -->
+  <section id="model" class="mb-5">
+    <h2 class="section-title">1. The Example Model — Make It Production-Shaped</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">The #1 reason sklearn models break in production is <strong>preprocessing that lives outside the model</strong> &mdash; a scaler fitted in one notebook cell, a <code>pd.get_dummies</code> in another. The batch job and the endpoint then each re-implement it slightly differently (<strong>training/serving skew</strong>). Fix that first: everything from raw columns to prediction goes into <strong>one <code>Pipeline</code></strong>.</p>
+      </div>
+    </div>
+
+    <!-- 1.1 -->
+    <div class="step-box">
+      <div class="step-bar">1.1 <span class="step-title">&mdash; The use case and the input contract</span></div>
+      <div class="step-body">
+        <p>Predict whether a credit-card customer will churn &mdash; close the card or stop using it &mdash; in the next 30 days, so the retention team can make an offer first (an annual-fee waiver, a rewards bonus or a product change). Input is one row per card account:</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Column</th><th>Type</th><th>Example</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>customer_id</code></td><td>string</td><td>C-100234</td><td>Key &mdash; passed through, <strong>not</strong> a feature</td></tr>
+              <tr><td><code>tenure_months</code></td><td>int</td><td>14</td><td>Numeric &mdash; months since the card was opened</td></tr>
+              <tr><td><code>monthly_spend</code></td><td>double</td><td>1240.50</td><td>Numeric &mdash; average monthly card spend</td></tr>
+              <tr><td><code>spend_12m</code></td><td>double</td><td>14210.75</td><td>Numeric, may be null for cards open less than 12 months</td></tr>
+              <tr><td><code>support_calls_90d</code></td><td>int</td><td>3</td><td>Numeric &mdash; calls to card servicing</td></tr>
+              <tr><td><code>card_product</code></td><td>string</td><td>classic</td><td>Categorical (3 levels: classic, gold, platinum; unseen levels must not crash)</td></tr>
+              <tr><td><code>payment_behavior</code></td><td>string</td><td>min_payment</td><td>Categorical (autopay_full, manual_full, min_payment)</td></tr>
+              <tr><td><code>rewards_program</code></td><td>string</td><td>travel</td><td>Categorical (cashback, travel, none)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1.2 -->
+    <div class="step-box">
+      <div class="step-bar">1.2 <span class="step-title">&mdash; One Pipeline: impute &rarr; encode &rarr; scale &rarr; classify</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># src/churn/features.py
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+NUMERIC = ["tenure_months", "monthly_spend", "spend_12m", "support_calls_90d"]
+CATEGORICAL = ["card_product", "payment_behavior", "rewards_program"]
+FEATURES = NUMERIC + CATEGORICAL
+
+def build_pipeline(params: dict) -> Pipeline:
+    pre = ColumnTransformer(
+        transformers=[
+            ("num", Pipeline([("impute", SimpleImputer(strategy="median")),
+                              ("scale", StandardScaler())]), NUMERIC),
+            ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                              ("ohe", OneHotEncoder(handle_unknown="ignore",   # unseen level != crash
+                                                    sparse_output=False))]), CATEGORICAL),
+        ],
+        remainder="drop",            # customer_id and any extra columns are ignored
+    )
+    clf = HistGradientBoostingClassifier(
+        max_iter=params.get("max_iter", 300),
+        learning_rate=params.get("learning_rate", 0.05),
+        max_leaf_nodes=params.get("max_leaf_nodes", 31),
+        random_state=42,
+    )
+    return Pipeline([("pre", pre), ("clf", clf)])
+</code></pre>
+        <ul class="mb-0">
+          <li><code>handle_unknown="ignore"</code> &mdash; a new <code>card_product</code> value appearing in prod must degrade gracefully, not raise.</li>
+          <li><code>remainder="drop"</code> &mdash; batch tables usually carry extra columns; the model must not care.</li>
+          <li><code>random_state</code> fixed &mdash; reproducible retrains for audit.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 1.3 -->
+    <div class="step-box">
+      <div class="step-bar">1.3 <span class="step-title">&mdash; A pyfunc wrapper: probabilities, threshold, and metadata in the output</span></div>
+      <div class="step-body">
+        <p>The plain sklearn flavor's <code>predict()</code> returns only class labels. Business consumers want the <strong>probability</strong>, the <strong>decision</strong> at a tunable <strong>threshold</strong>, and <strong>which model version</strong> produced it. A thin <code>mlflow.pyfunc.PythonModel</code> wrapper gives one consistent output for <em>both</em> paths &mdash; and is where environment variables are first read (see &sect;7.4).</p>
+<pre><code class="language-python"># src/churn/pyfunc_model.py
+import os
+import json
+import joblib
+import mlflow
+import pandas as pd
+from churn.features import FEATURES
+
+class ChurnModel(mlflow.pyfunc.PythonModel):
+    """Wraps the sklearn Pipeline. Output schema is identical for batch and serving."""
+
+    def load_context(self, context):
+        # Runs ONCE per process: once per Spark Python worker, once per serving replica.
+        self.pipeline = joblib.load(context.artifacts["pipeline"])
+        cfg = context.model_config or {}
+
+        # Precedence: env var override  >  value frozen into the model at log time
+        self.threshold = float(os.getenv("CHURN_THRESHOLD", cfg.get("threshold", 0.5)))
+        self.model_version = os.getenv("MODEL_VERSION_LABEL", cfg.get("version_label", "unknown"))
+        self.return_contrib = os.getenv("RETURN_TOP_FACTORS", "false").strip().lower() in ("1", "true", "yes")
+
+    def predict(self, context, model_input: pd.DataFrame, params: dict | None = None) -> pd.DataFrame:
+        # Per-request override (serving only), e.g. {"params": {"threshold": 0.35}}
+        threshold = float((params or {}).get("threshold", self.threshold))
+
+        missing = [c for c in FEATURES if c not in model_input.columns]
+        if missing:
+            raise ValueError(f"Missing required feature columns: {missing}")
+
+        proba = self.pipeline.predict_proba(model_input[FEATURES])[:, 1]
+        return pd.DataFrame({
+            "churn_probability": proba.round(6),
+            "churn_label": (proba >= threshold).astype("int32"),
+            "threshold_used": threshold,
+            "model_version": self.model_version,
+        })
+</code></pre>
+        <div class="card accent-green shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small">The wrapper is the <strong>contract</strong>: the batch job's output columns and the endpoint's JSON keys are the same four fields, so downstream dashboards and the FastAPI response model never drift apart.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 2. REGISTRY -->
+  <section id="registry" class="mb-5">
+    <h2 class="section-title">2. Track &amp; Register with MLflow + Unity Catalog</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Logging the model with a <strong>signature</strong>, an <strong>input example</strong>, and <strong>pinned pip requirements</strong> is what makes it deployable anywhere. The signature lets Model Serving validate requests; the pinned requirements let it build an identical container; the Unity Catalog registry gives you versions, aliases, lineage, and access control.</p>
+      </div>
+    </div>
+
+    <!-- 2.1 -->
+    <div class="step-box">
+      <div class="step-bar">2.1 <span class="step-title">&mdash; Train, evaluate, log, register</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># src/churn/train.py  (runs as a Databricks job task or from a notebook)
+import os, joblib, tempfile
+import mlflow
+import pandas as pd
+from mlflow.models import infer_signature
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import roc_auc_score, average_precision_score
+from churn.features import build_pipeline, FEATURES
+from churn.pyfunc_model import ChurnModel
+
+CATALOG   = os.getenv("UC_CATALOG", "dev")            # dev | staging | prod
+MODEL_FQN = f"{CATALOG}.ml.churn_model"
+mlflow.set_registry_uri("databricks-uc")
+mlflow.set_experiment(os.getenv("MLFLOW_EXPERIMENT", "/Shared/churn/experiments"))
+
+df = spark.table(f"{CATALOG}.crm.churn_training").toPandas()
+X, y = df[FEATURES], df["churned"]
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+
+params = {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 31}
+with mlflow.start_run(run_name="churn-hgb") as run:
+    pipe = build_pipeline(params).fit(X_tr, y_tr)
+    proba = pipe.predict_proba(X_te)[:, 1]
+    mlflow.log_params(params)
+    mlflow.log_metrics({"roc_auc": roc_auc_score(y_te, proba),
+                        "pr_auc":  average_precision_score(y_te, proba)})
+
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "pipeline.joblib")
+        joblib.dump(pipe, path)
+
+        example = X_te.head(3)
+        out = ChurnModel()
+        # signature is inferred from a real round-trip, including the optional "threshold" param
+        signature = infer_signature(example,
+                                    pd.DataFrame({"churn_probability": [0.1], "churn_label": [0],
+                                                  "threshold_used": [0.5], "model_version": ["x"]}),
+                                    params={"threshold": 0.5})
+        mlflow.pyfunc.log_model(
+            artifact_path="model",
+            python_model=out,
+            artifacts={"pipeline": path},
+            code_paths=["src/churn"],                 # ship features.py + wrapper with the model
+            model_config={"threshold": 0.42, "version_label": "hgb-2026-10"},
+            signature=signature,
+            input_example=example,
+            pip_requirements=[                        # PIN EXACTLY what training used
+                "scikit-learn==1.5.2", "pandas==2.2.3", "numpy==1.26.4",
+                "joblib==1.4.2", "mlflow==2.17.2",
+            ],
+            registered_model_name=MODEL_FQN,
+        )
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 2.2 -->
+    <div class="step-box">
+      <div class="step-bar">2.2 <span class="step-title">&mdash; Aliases, not stages</span></div>
+      <div class="step-body">
+        <p>Unity Catalog has no "Staging / Production" stages. You use <strong>aliases</strong> &mdash; movable pointers to a version. Consumers reference the alias; promotion is moving the pointer.</p>
+<pre><code class="language-python">from mlflow import MlflowClient
+c = MlflowClient(registry_uri="databricks-uc")
+c.set_registered_model_alias("prod.ml.churn_model", "challenger", 8)   # new candidate
+# ... after validation / champion-vs-challenger comparison:
+c.set_registered_model_alias("prod.ml.churn_model", "champion", 8)     # promote
+# rollback = point the alias back:
+c.set_registered_model_alias("prod.ml.churn_model", "champion", 7)
+</code></pre>
+        <div class="card accent-red shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small"><strong>Gotcha:</strong> the batch job resolves <code>@champion</code> every run, so moving the alias changes batch scoring immediately on the next run. A <strong>serving endpoint pins a version number</strong> &mdash; moving the alias does <em>nothing</em> to the endpoint until you push a new endpoint config (&sect;5.3, &sect;9). Your promotion pipeline must do both.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.3 -->
+    <div class="step-box">
+      <div class="step-bar">2.3 <span class="step-title">&mdash; Catalog layout per environment</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Object</th><th>dev</th><th>staging</th><th>prod</th></tr></thead>
+            <tbody>
+              <tr><td>Feature table</td><td><code>dev.crm.customer_features</code></td><td><code>staging.crm.customer_features</code></td><td><code>prod.crm.customer_features</code></td></tr>
+              <tr><td>Registered model</td><td><code>dev.ml.churn_model</code></td><td><code>staging.ml.churn_model</code></td><td><code>prod.ml.churn_model</code></td></tr>
+              <tr><td>Predictions table</td><td><code>dev.ml.churn_predictions</code></td><td><code>staging.ml.churn_predictions</code></td><td><code>prod.ml.churn_predictions</code></td></tr>
+              <tr><td>Serving endpoint</td><td><code>churn-scoring-dev</code></td><td><code>churn-scoring-staging</code></td><td><code>churn-scoring-prod</code></td></tr>
+              <tr><td>Secret scope</td><td><code>churn-dev</code></td><td><code>churn-staging</code></td><td><code>churn-prod</code> (Key Vault&ndash;backed)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 mb-0">Note the pattern: <strong>only the catalog prefix and suffix change</strong>. That is why a single variable (<code>UC_CATALOG</code> / bundle <code>${var.catalog}</code>) can drive most of the environment switch.</p>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 3. REPO / DAB -->
+  <section id="repo" class="mb-5">
+    <h2 class="section-title">3. Repository Layout &amp; Databricks Asset Bundles</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Databricks Asset Bundles (DABs)</strong> are the IaC for Databricks: jobs, serving endpoints, and permissions declared in YAML next to the code, deployed per <em>target</em> (dev / staging / prod) with the Databricks CLI. Two repos: one for the model + Databricks resources, one for the FastAPI service.</p>
+      </div>
+    </div>
+
+    <!-- 3.1 -->
+    <div class="step-box">
+      <div class="step-bar">3.1 <span class="step-title">&mdash; Repo tree</span></div>
+      <div class="step-body">
+<pre><code class="language-plaintext">churn-model/                       # repo 1: model + Databricks resources
+├── databricks.yml                 # bundle root: variables + targets
+├── resources/
+│   ├── train_job.yml
+│   ├── batch_scoring_job.yml
+│   └── serving_endpoint.yml
+├── src/churn/
+│   ├── features.py
+│   ├── pyfunc_model.py
+│   ├── train.py
+│   ├── batch_score.py
+│   └── config.py                  # typed env/param loader (§7.3)
+├── tests/                         # unit tests + contract test on output schema
+└── pyproject.toml
+
+churn-api/                         # repo 2: FastAPI on AKS
+├── app/main.py  app/settings.py  app/databricks_client.py
+├── Dockerfile
+└── deploy/k8s/ (deployment.yaml, configmap.yaml, secretproviderclass.yaml)
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 3.2 -->
+    <div class="step-box">
+      <div class="step-bar">3.2 <span class="step-title">&mdash; <code>databricks.yml</code>: variables with per-target overrides</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml">bundle:
+  name: churn-model
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:            { default: dev }
+  model_alias:        { default: champion }
+  serving_version:    { description: "UC model version pinned on the endpoint" }
+  churn_threshold:    { default: "0.42" }
+  node_type:          { default: Standard_D4ds_v5 }
+  max_workers:        { default: "2" }
+  serving_size:       { default: Small }
+  scale_to_zero:      { default: "true" }
+  schedule_pause:     { default: PAUSED }
+  log_level:          { default: DEBUG }
+
+targets:
+  dev:
+    mode: development            # prefixes resource names with [dev user], pauses schedules
+    default: true
+    workspace: { host: https://adb-1111111111111111.11.azuredatabricks.net }
+    variables: { serving_version: "8" }
+
+  staging:
+    workspace: { host: https://adb-2222222222222222.12.azuredatabricks.net }
+    variables:
+      catalog: staging
+      serving_version: "8"
+      log_level: INFO
+
+  prod:
+    mode: production
+    workspace: { host: https://adb-3333333333333333.13.azuredatabricks.net }
+    run_as: { service_principal_name: "a1b2c3d4-...-sp-churn-prod" }
+    variables:
+      catalog: prod
+      serving_version: "7"
+      node_type: Standard_D8ds_v5
+      max_workers: "8"
+      serving_size: Medium
+      scale_to_zero: "false"       # never cold-start an interactive prod endpoint
+      schedule_pause: UNPAUSED
+      log_level: INFO
+</code></pre>
+        <ul class="mb-0">
+          <li>Deploy: <code>databricks bundle deploy -t prod</code> &mdash; same YAML, different variable values.</li>
+          <li>Override at deploy time without editing files: <code>databricks bundle deploy -t prod --var="churn_threshold=0.40"</code> or env var <code>BUNDLE_VAR_churn_threshold=0.40</code> in CI.</li>
+          <li>Built-ins like <code>${bundle.target}</code> and <code>${workspace.current_user.userName}</code> are available for naming.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 4. BATCH -->
+  <section id="batch" class="mb-5">
+    <h2 class="section-title">4. Path A — Batch Scoring Job</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">The batch job reads a feature table, loads the <code>@champion</code> model as a <strong>Spark pandas UDF</strong> (<code>mlflow.pyfunc.spark_udf</code>) so the sklearn model runs <strong>in parallel on every executor</strong>, and <strong>MERGEs</strong> results into a predictions table so re-runs are idempotent.</p>
+      </div>
+    </div>
+
+    <!-- 4.1 -->
+    <div class="step-box">
+      <div class="step-bar">4.1 <span class="step-title">&mdash; How sklearn scales on Spark (the mechanism)</span></div>
+      <div class="step-body">
+        <ul>
+          <li>sklearn is single-node. <code>spark_udf</code> ships the model to each executor; Spark splits the table into partitions and feeds each partition to the UDF as <strong>Arrow batches</strong> (default 10,000 rows) &rarr; pandas DataFrame &rarr; <code>ChurnModel.predict()</code>.</li>
+          <li><code>load_context()</code> runs <strong>once per Python worker process</strong>, not per batch &mdash; model loading is amortized.</li>
+          <li>Parallelism = number of concurrently running tasks = total executor cores. A cluster of 8 &times; D8ds_v5 workers has 64 cores &rarr; 64 partitions scored at once.</li>
+        </ul>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">batch-sizing.txt</span></div>
+          <pre><code>Rows to score .................. 20,000,000 customers
+sklearn HGB throughput / core .. ~40,000 rows/s (predict_proba, 7 features)
+Cores (8 workers x 8) .......... 64
+Pure scoring time .............. 20M / (64 x 40k) ~= 8 s
+Realistic wall clock ........... 6-12 min  (cluster start ~4-5 min, read, MERGE write)
+=> The bottleneck is cluster start + I/O, not the model.
+   Consider serverless jobs or a cluster pool to cut start time.
+</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4.2 -->
+    <div class="step-box">
+      <div class="step-bar">4.2 <span class="step-title">&mdash; The scoring script</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># src/churn/batch_score.py
+import logging
+import mlflow
+from pyspark.sql import SparkSession, functions as F
+from delta.tables import DeltaTable
+from churn.config import BatchConfig
+from churn.features import FEATURES
+
+cfg = BatchConfig.load()                        # job params > env vars > defaults (see §7.3)
+logging.basicConfig(level=cfg.log_level)
+log = logging.getLogger("churn.batch")
+spark = SparkSession.builder.getOrCreate()
+mlflow.set_registry_uri("databricks-uc")
+
+model_uri = f"models:/{cfg.catalog}.ml.churn_model@{cfg.model_alias}"
+# Resolve alias -> concrete version ONCE, so the whole run uses one version and we can record it
+version = mlflow.MlflowClient().get_model_version_by_alias(
+    f"{cfg.catalog}.ml.churn_model", cfg.model_alias).version
+log.info("Scoring date=%s model=%s version=%s mode=%s", cfg.scoring_date, model_uri, version, cfg.run_mode)
+
+score_udf = mlflow.pyfunc.spark_udf(
+    spark,
+    model_uri=f"models:/{cfg.catalog}.ml.churn_model/{version}",
+    result_type="churn_probability double, churn_label int, threshold_used double, model_version string",
+    env_manager=cfg.env_manager,                # "local" (fast) or "virtualenv" (exact training env)
+)
+
+src = spark.table(cfg.input_table)
+if cfg.run_mode == "incremental":
+    src = src.where(F.col("snapshot_date") == F.lit(cfg.scoring_date))
+
+scored = (src
+    .withColumn("pred", score_udf(F.struct(*[F.col(c) for c in FEATURES])))
+    .select("customer_id", "snapshot_date", "pred.*")
+    .withColumn("uc_model_version", F.lit(int(version)))
+    .withColumn("scored_at", F.current_timestamp()))
+
+if cfg.dry_run:
+    log.warning("DRY_RUN=true -> showing 20 rows, not writing")
+    scored.show(20, truncate=False)
+else:
+    (DeltaTable.forName(spark, cfg.output_table).alias("t")
+        .merge(scored.alias("s"),
+               "t.customer_id = s.customer_id AND t.snapshot_date = s.snapshot_date")
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute())
+    log.info("Wrote predictions to %s", cfg.output_table)
+</code></pre>
+        <ul class="mb-0">
+          <li><strong>Resolve the alias once</strong> and score with the explicit version: if someone moves <code>@champion</code> mid-run, you still get a consistent run and an auditable <code>uc_model_version</code> column.</li>
+          <li><strong>MERGE on (customer_id, snapshot_date)</strong> &mdash; a retried or back-filled run overwrites instead of duplicating.</li>
+          <li><strong>DRY_RUN</strong> lets you test a new threshold or model in prod data without writing.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 4.3 -->
+    <div class="step-box">
+      <div class="step-bar">4.3 <span class="step-title">&mdash; The job definition (bundle resource)</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml"># resources/batch_scoring_job.yml
+resources:
+  jobs:
+    churn_batch_scoring:
+      name: churn-batch-scoring-${bundle.target}
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"      # 02:00 daily
+        timezone_id: UTC
+        pause_status: ${var.schedule_pause}
+      max_concurrent_runs: 1                       # never two runs MERGE-ing the same table
+      timeout_seconds: 3600
+      email_notifications:
+        on_failure: [mlops-oncall@example.com]
+      health:
+        rules:
+          - { metric: RUN_DURATION_SECONDS, op: GREATER_THAN, value: 2400 }
+
+      parameters:                                  # editable per run in UI / API ("Run now with different parameters")
+        - { name: scoring_date, default: "" }      # "" => today's snapshot
+        - { name: run_mode,     default: incremental }   # incremental | full
+        - { name: dry_run,      default: "false" }
+
+      job_clusters:
+        - job_cluster_key: scoring
+          new_cluster:
+            spark_version: 15.4.x-cpu-ml-scala2.12     # ML runtime: sklearn, mlflow preinstalled
+            node_type_id: ${var.node_type}
+            autoscale: { min_workers: 1, max_workers: ${var.max_workers} }
+            data_security_mode: SINGLE_USER
+            spark_conf:
+              spark.sql.execution.arrow.maxRecordsPerBatch: "10000"
+            spark_env_vars:                            # process env on driver AND executors
+              UC_CATALOG: ${var.catalog}
+              MODEL_ALIAS: ${var.model_alias}
+              CHURN_THRESHOLD: ${var.churn_threshold}
+              LOG_LEVEL: ${var.log_level}
+              OMP_NUM_THREADS: "1"                     # see §7.5 - avoid thread oversubscription
+              MKL_NUM_THREADS: "1"
+              OPENBLAS_NUM_THREADS: "1"
+              MLFLOW_ENV_MANAGER: local
+              ALERT_WEBHOOK_URL: "{{secrets/churn-${bundle.target}/alert-webhook}}"
+
+      tasks:
+        - task_key: score
+          job_cluster_key: scoring
+          spark_python_task:
+            python_file: ../src/churn/batch_score.py
+            parameters:
+              - --scoring-date={{job.parameters.scoring_date}}
+              - --run-mode={{job.parameters.run_mode}}
+              - --dry-run={{job.parameters.dry_run}}
+          libraries:
+            - whl: ../dist/*.whl
+          max_retries: 2
+          min_retry_interval_millis: 300000
+          retry_on_timeout: true
+
+      permissions:
+        - { group_name: mlops-engineers, level: CAN_MANAGE_RUN }
+        - { group_name: data-scientists,  level: CAN_VIEW }
+</code></pre>
+        <div class="card accent-yellow shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small"><strong>Two knobs, two lifetimes.</strong> <code>parameters</code> are <em>per run</em> (change them in "Run now with different parameters" for a back-fill). <code>spark_env_vars</code> are <em>per cluster</em> (baked in at cluster start; changed only by redeploying the bundle). Put things operators flip ad-hoc in parameters; put environment identity and runtime tuning in env vars.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4.4 -->
+    <div class="step-box">
+      <div class="step-bar">4.4 <span class="step-title">&mdash; Running it</span></div>
+      <div class="step-body">
+<pre><code class="language-bash"># deploy + run on schedule
+databricks bundle deploy -t prod
+
+# ad-hoc back-fill of one date, without touching the schedule
+databricks bundle run churn_batch_scoring -t prod \
+  --params scoring_date=2026-10-01,run_mode=incremental
+
+# full re-score in dry-run mode to preview a new threshold
+databricks bundle run churn_batch_scoring -t prod --params run_mode=full,dry_run=true
+</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 5. SERVING -->
+  <section id="serving" class="mb-5">
+    <h2 class="section-title">5. Path B — Real-Time Model Serving Endpoint</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0"><strong>Mosaic AI Model Serving</strong> builds a container from the model's logged <code>requirements.txt</code>, runs <code>load_context()</code> once per replica, and exposes <code>POST /serving-endpoints/&lt;name&gt;/invocations</code>. It is serverless: you choose a concurrency size, it autoscales between bounds, and every request/response can be logged to a Delta <strong>inference table</strong>.</p>
+      </div>
+    </div>
+
+    <!-- 5.1 -->
+    <div class="step-box">
+      <div class="step-bar">5.1 <span class="step-title">&mdash; Endpoint definition (bundle resource)</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml"># resources/serving_endpoint.yml
+resources:
+  model_serving_endpoints:
+    churn_endpoint:
+      name: churn-scoring-${bundle.target}
+      config:
+        served_entities:
+          - name: churn-champion
+            entity_name: ${var.catalog}.ml.churn_model
+            entity_version: ${var.serving_version}       # PINNED - an alias is not accepted here
+            workload_type: CPU
+            workload_size: ${var.serving_size}           # Small=0-4, Medium=8-16, Large=16-64 concurrency
+            scale_to_zero_enabled: ${var.scale_to_zero}
+            environment_vars:
+              CHURN_THRESHOLD: ${var.churn_threshold}
+              MODEL_VERSION_LABEL: "uc-v${var.serving_version}"
+              RETURN_TOP_FACTORS: "false"
+              OMP_NUM_THREADS: "1"
+              LOG_LEVEL: ${var.log_level}
+              FEATURE_API_KEY: "{{secrets/churn-${bundle.target}/feature-api-key}}"
+        traffic_config:
+          routes:
+            - { served_model_name: churn-champion, traffic_percentage: 100 }
+        auto_capture_config:                             # inference table
+          catalog_name: ${var.catalog}
+          schema_name: ml
+          table_name_prefix: churn_endpoint
+      rate_limits:
+        - { calls: 2000, key: endpoint, renewal_period: minute }
+      permissions:
+        - { service_principal_name: "sp-churn-api-aks", level: CAN_QUERY }
+        - { group_name: mlops-engineers, level: CAN_MANAGE }
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 5.2 -->
+    <div class="step-box">
+      <div class="step-bar">5.2 <span class="step-title">&mdash; The request/response contract for one record</span></div>
+      <div class="step-body">
+<pre><code class="language-bash">curl -s -X POST "$DATABRICKS_HOST/serving-endpoints/churn-scoring-prod/invocations" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+        "dataframe_records": [{
+          "customer_id": "C-100234", "tenure_months": 14, "monthly_spend": 1240.50,
+          "spend_12m": 14210.75, "support_calls_90d": 3,
+          "card_product": "classic", "payment_behavior": "min_payment",
+          "rewards_program": "travel"
+        }],
+        "params": {"threshold": 0.35}
+      }'
+</code></pre>
+<pre><code class="language-json">{
+  "predictions": [
+    { "churn_probability": 0.613204, "churn_label": 1,
+      "threshold_used": 0.35, "model_version": "uc-v7" }
+  ]
+}
+</code></pre>
+        <ul class="mb-0">
+          <li><code>dataframe_records</code> = list of row dicts (natural for one record). <code>dataframe_split</code> (columns + data) is more compact for micro-batches.</li>
+          <li><code>params</code> works only because the signature declared a <code>threshold</code> param (&sect;2.1). Undeclared params are rejected.</li>
+          <li>The signature also enforces column types: send <code>tenure_months</code> as a string and the endpoint returns <strong>400</strong> before your code runs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 5.3 -->
+    <div class="step-box">
+      <div class="step-bar">5.3 <span class="step-title">&mdash; Zero-downtime updates and champion/challenger traffic split</span></div>
+      <div class="step-body">
+        <p>Any change to <code>config</code> (new version, new env var, new size) triggers a <strong>new deployment</strong>: Databricks builds/starts new containers, health-checks them, then shifts traffic. The old config keeps serving until the new one is ready (typically several minutes for a new model version; faster for config-only changes on an existing image). If the new one fails to start, traffic stays on the old one.</p>
+<pre><code class="language-yaml">served_entities:
+  - { name: churn-champion,   entity_name: prod.ml.churn_model, entity_version: "7", workload_size: Medium, scale_to_zero_enabled: false }
+  - { name: churn-challenger, entity_name: prod.ml.churn_model, entity_version: "8", workload_size: Small,  scale_to_zero_enabled: false }
+traffic_config:
+  routes:
+    - { served_model_name: churn-champion,   traffic_percentage: 90 }
+    - { served_model_name: churn-challenger, traffic_percentage: 10 }
+</code></pre>
+        <p class="mb-0">The inference table records <code>served_entity_id</code> per request, so you can compare the two versions' score distributions (and, once labels arrive, accuracy) side by side.</p>
+      </div>
+    </div>
+
+    <!-- 5.4 -->
+    <div class="step-box">
+      <div class="step-bar">5.4 <span class="step-title">&mdash; Sizing the endpoint</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">endpoint-sizing.txt</span></div>
+          <pre><code>Peak traffic from AKS .......... 150 req/s (one record each)
+Model latency (in container) ... ~15 ms p50, ~40 ms p95  (sklearn HGB, 1 row)
+Required concurrency (Little) .. 150 x 0.04 s ~= 6 in-flight
+Headroom x2 .................... 12  -> workload_size Medium (8-16)
+scale_to_zero .................. false  (cold start = minutes, unacceptable for UI)
+</code></pre>
+        </div>
+        <div class="card accent-red shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small"><strong>Scale-to-zero</strong> is great for dev and staging cost, but the first request after idle waits for a container start. Never enable it on an endpoint that a user-facing API calls synchronously.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 6. FASTAPI -->
+  <section id="fastapi" class="mb-5">
+    <h2 class="section-title">6. FastAPI on AKS Calling Databricks</h2>
+
+    <div class="card shadow-sm accent-purple mb-4">
+      <div class="card-body">
+        <p class="mb-0">Why not just load the model inside FastAPI? You could &mdash; but then you own the model's runtime, dependency pins, version rollout, and audit logging in a second place. Keeping the model in Databricks gives <strong>one artifact, one registry, one inference log</strong>. The FastAPI service owns what Databricks doesn't: <strong>your API contract, user auth, input enrichment, business rules, and caching</strong>.</p>
+      </div>
+    </div>
+
+    <!-- 6.1 -->
+    <div class="step-box">
+      <div class="step-bar">6.1 <span class="step-title">&mdash; Authentication: AKS &rarr; Databricks</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Option</th><th>How</th><th>Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>AKS Workload Identity</strong> (Entra ID federated)</td><td>Pod's service account federated to a managed identity / app registration that is added to the workspace as a service principal with <code>CAN_QUERY</code>. Token from Entra ID for scope <code>2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/.default</code> (the Azure Databricks resource).</td><td><strong>Preferred</strong> &mdash; no secret exists anywhere</td></tr>
+              <tr><td><strong>Databricks OAuth M2M</strong></td><td>Service principal client ID + OAuth secret, token from <code>$DATABRICKS_HOST/oidc/v1/token</code>, scope <code>all-apis</code>. Secret delivered via Key Vault CSI driver.</td><td>Good &mdash; secret must be rotated</td></tr>
+              <tr><td>Personal access token</td><td>Static bearer token</td><td><strong>Avoid</strong> in prod &mdash; tied to a human, long-lived</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0">Both preferred options return short-lived (~1 h) tokens. The client must <strong>cache the token and refresh it before expiry</strong>, not fetch one per request.</p>
+      </div>
+    </div>
+
+    <!-- 6.2 -->
+    <div class="step-box">
+      <div class="step-bar">6.2 <span class="step-title">&mdash; Settings: every knob is an environment variable</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># app/settings.py
+from typing import Literal
+from pydantic import Field, HttpUrl, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="CHURN_API_", env_file=".env", extra="ignore")
+
+    env: Literal["dev", "staging", "prod"] = "dev"
+    databricks_host: HttpUrl                                   # CHURN_API_DATABRICKS_HOST (required)
+    serving_endpoint: str = "churn-scoring-dev"                # CHURN_API_SERVING_ENDPOINT
+    auth_mode: Literal["workload_identity", "oauth_m2m"] = "workload_identity"
+    client_id: str | None = None                               # oauth_m2m only
+    client_secret: SecretStr | None = None                     # oauth_m2m only, from Key Vault
+    connect_timeout_s: float = 2.0
+    read_timeout_s: float = 3.0                                # model p99 is ~100 ms; 3 s is a hard ceiling
+    max_retries: int = Field(2, ge=0, le=5)
+    max_connections: int = 100
+    default_threshold: float | None = None                     # None => use the endpoint's own threshold
+    cache_ttl_s: int = 0                                       # 0 disables result caching
+    fallback_on_error: bool = False                            # True => return 'unknown' instead of 503
+    log_level: str = "INFO"
+
+settings = Settings()
+</code></pre>
+        <div class="card accent-red shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small"><strong>Why pydantic-settings:</strong> env vars are always strings. <code>bool("false")</code> is <code>True</code> in Python. Pydantic parses <code>"false"</code>, <code>"0"</code>, <code>"no"</code> correctly, validates ranges, and <strong>fails at startup</strong> (pod CrashLoops visibly) instead of mis-behaving at 3 a.m.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6.3 -->
+    <div class="step-box">
+      <div class="step-bar">6.3 <span class="step-title">&mdash; The Databricks client: token cache, pooled HTTP, retries</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># app/databricks_client.py
+import asyncio, random, time
+import httpx
+from azure.identity.aio import WorkloadIdentityCredential
+from app.settings import Settings
+
+DATABRICKS_SCOPE = "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/.default"
+RETRYABLE = {429, 500, 502, 503, 504}
+
+class DatabricksScorer:
+    def __init__(self, s: Settings):
+        self.s = s
+        self.url = f"{str(s.databricks_host).rstrip('/')}/serving-endpoints/{s.serving_endpoint}/invocations"
+        self.http = httpx.AsyncClient(
+            timeout=httpx.Timeout(s.read_timeout_s, connect=s.connect_timeout_s),
+            limits=httpx.Limits(max_connections=s.max_connections, max_keepalive_connections=s.max_connections),
+        )
+        self._token, self._exp = None, 0.0
+        self._lock = asyncio.Lock()
+        self._cred = WorkloadIdentityCredential() if s.auth_mode == "workload_identity" else None
+
+    async def _get_token(self) -> str:
+        if self._token and time.time() < self._exp - 300:          # refresh 5 min early
+            return self._token
+        async with self._lock:
+            if self._token and time.time() < self._exp - 300:
+                return self._token
+            if self._cred:
+                t = await self._cred.get_token(DATABRICKS_SCOPE)
+                self._token, self._exp = t.token, float(t.expires_on)
+            else:
+                r = await self.http.post(
+                    f"{str(self.s.databricks_host).rstrip('/')}/oidc/v1/token",
+                    auth=(self.s.client_id, self.s.client_secret.get_secret_value()),
+                    data={"grant_type": "client_credentials", "scope": "all-apis"})
+                r.raise_for_status()
+                body = r.json()
+                self._token, self._exp = body["access_token"], time.time() + body["expires_in"]
+            return self._token
+
+    async def score(self, record: dict, threshold: float | None = None) -> dict:
+        payload = {"dataframe_records": [record]}
+        if threshold is not None:
+            payload["params"] = {"threshold": threshold}
+        for attempt in range(self.s.max_retries + 1):
+            token = await self._get_token()
+            try:
+                r = await self.http.post(self.url, json=payload,
+                                         headers={"Authorization": f"Bearer {token}"})
+                if r.status_code == 401 and attempt == 0:           # token revoked/rotated
+                    self._token = None
+                    continue
+                if r.status_code in RETRYABLE and attempt &lt; self.s.max_retries:
+                    await asyncio.sleep(min(2 ** attempt * 0.1, 1.0) + random.random() * 0.1)
+                    continue
+                r.raise_for_status()
+                return r.json()["predictions"][0]
+            except (httpx.ConnectError, httpx.ReadTimeout):
+                if attempt == self.s.max_retries:
+                    raise
+                await asyncio.sleep(0.1 * (attempt + 1))
+        raise RuntimeError("unreachable")
+
+    async def aclose(self):
+        await self.http.aclose()
+        if self._cred:
+            await self._cred.close()
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 6.4 -->
+    <div class="step-box">
+      <div class="step-bar">6.4 <span class="step-title">&mdash; The FastAPI app: one customer in, one decision out</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># app/main.py
+import logging
+from contextlib import asynccontextmanager
+from typing import Literal
+import httpx
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from app.settings import settings
+from app.databricks_client import DatabricksScorer
+
+log = logging.getLogger("churn.api")
+
+class CustomerIn(BaseModel):
+    customer_id: str
+    tenure_months: int = Field(ge=0, le=600)
+    monthly_spend: float = Field(ge=0)
+    spend_12m: float | None = None
+    support_calls_90d: int = Field(ge=0)
+    card_product: Literal["classic", "gold", "platinum"]
+    payment_behavior: str
+    rewards_program: str
+
+class ScoreOut(BaseModel):
+    customer_id: str
+    churn_probability: float | None
+    churn_label: int | None
+    threshold_used: float | None
+    model_version: str
+    action: str
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logging.basicConfig(level=settings.log_level)
+    app.state.scorer = DatabricksScorer(settings)          # one pooled client per process
+    log.info("env=%s endpoint=%s auth=%s", settings.env, settings.serving_endpoint, settings.auth_mode)
+    yield
+    await app.state.scorer.aclose()
+
+app = FastAPI(title="Churn Scoring API", lifespan=lifespan)
+
+@app.post("/v1/churn/score", response_model=ScoreOut)
+async def score(c: CustomerIn):
+    try:
+        p = await app.state.scorer.score(c.model_dump(), threshold=settings.default_threshold)
+    except (httpx.HTTPError, RuntimeError) as e:
+        log.exception("scoring failed for %s", c.customer_id)
+        if settings.fallback_on_error:
+            return ScoreOut(customer_id=c.customer_id, churn_probability=None, churn_label=None,
+                            threshold_used=None, model_version="unavailable", action="no_action")
+        raise HTTPException(status_code=503, detail="Scoring temporarily unavailable") from e
+
+    action = "retention_offer" if p["churn_label"] == 1 else "no_action"   # business rule lives here
+    return ScoreOut(customer_id=c.customer_id, action=action, **p)
+
+@app.get("/healthz")          # liveness: process is up
+async def healthz():
+    return {"ok": True}
+
+@app.get("/readyz")           # readiness: can we get a token? (don't call the model on every probe)
+async def readyz():
+    await app.state.scorer._get_token()
+    return {"ready": True}
+</code></pre>
+      </div>
+    </div>
+
+    <!-- 6.5 -->
+    <div class="step-box">
+      <div class="step-bar">6.5 <span class="step-title">&mdash; Kubernetes: ConfigMap for config, Workload Identity for auth</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml"># deploy/k8s/configmap.yaml  (one per environment overlay, e.g. kustomize overlays/prod)
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: churn-api-config, namespace: churn }
+data:
+  CHURN_API_ENV: "prod"
+  CHURN_API_DATABRICKS_HOST: "https://adb-3333333333333333.13.azuredatabricks.net"
+  CHURN_API_SERVING_ENDPOINT: "churn-scoring-prod"
+  CHURN_API_AUTH_MODE: "workload_identity"
+  CHURN_API_READ_TIMEOUT_S: "3"
+  CHURN_API_MAX_RETRIES: "2"
+  CHURN_API_FALLBACK_ON_ERROR: "false"
+  CHURN_API_LOG_LEVEL: "INFO"
+---
+# deploy/k8s/deployment.yaml (essentials)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: churn-api, namespace: churn }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: churn-api } }
+  template:
+    metadata:
+      labels:
+        app: churn-api
+        azure.workload.identity/use: "true"          # injects AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_FEDERATED_TOKEN_FILE
+      annotations:
+        checksum/config: "{{ sha256 of configmap }}"  # forces rollout when the ConfigMap changes (see §7.6)
+    spec:
+      serviceAccountName: churn-api-sa               # annotated with azure.workload.identity/client-id
+      containers:
+        - name: api
+          image: myacr.azurecr.io/churn-api:1.4.0
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: churn-api-config }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits:   { cpu: "1",  memory: 512Mi }
+          readinessProbe: { httpGet: { path: /readyz, port: 8000 }, periodSeconds: 10 }
+          livenessProbe:  { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 20 }
+</code></pre>
+        <ul class="mb-0">
+          <li><strong>Network path:</strong> AKS VNet &rarr; Private Endpoint for the Databricks workspace (front-end Private Link) so scoring traffic never touches the public internet; or, if public, add the AKS egress IP to the workspace <strong>IP access list</strong>.</li>
+          <li><strong>Region:</strong> keep AKS and the Databricks workspace in the same Azure region &mdash; cross-region adds 20&ndash;80 ms per call.</li>
+          <li>If using OAuth M2M instead, mount <code>CHURN_API_CLIENT_SECRET</code> from Key Vault with a <code>SecretProviderClass</code> (CSI driver) synced to a K8s Secret &mdash; never in the ConfigMap.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 6.6 -->
+    <div class="step-box">
+      <div class="step-bar">6.6 <span class="step-title">&mdash; End-to-end latency budget for one record</span></div>
+      <div class="step-body">
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">latency-budget.txt</span></div>
+          <pre><code>Client -> AKS ingress -> FastAPI ......  10-30 ms
+FastAPI validation + JSON .............   1-2 ms
+Token (cached) ........................   0 ms   (refresh ~1x/hour)
+AKS -> Databricks (same region, PL) ...   5-15 ms
+Serving gateway + signature check .....  10-30 ms
+ChurnModel.predict (1 row) ............  10-40 ms
+------------------------------------------------
+Typical end-to-end p50 ................ ~60-100 ms
+Target p95 ............................ < 300 ms
+</code></pre>
+        </div>
+        <div class="card accent-green shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small">If the UI scores a list of customers at once, send them as <strong>one request with N records</strong> (micro-batch) instead of N requests &mdash; the per-request overhead dominates, not the model.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 7. ENV VARS -->
+  <section id="envvars" class="mb-5">
+    <h2 class="section-title">7. Environment Variables — The Intricacies</h2>
+
+    <div class="card shadow-sm accent-red mb-4">
+      <div class="card-body">
+        <p class="mb-0">"Just set an env var" is deceptively simple. In this architecture there are <strong>five different places</strong> a value can be set, each read at a <strong>different moment</strong>, each needing a <strong>different action</strong> to take effect. Most production incidents with configuration come from changing a value in one place and assuming it applies everywhere &mdash; or right now.</p>
+      </div>
+    </div>
+
+    <!-- 7.1 -->
+    <div class="step-box">
+      <div class="step-bar">7.1 <span class="step-title">&mdash; The five layers, and when each is read</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>#</th><th>Layer</th><th>Where defined</th><th>Read when</th><th>To make a change take effect</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><strong>Model config</strong> (<code>model_config</code>)</td><td>Frozen in the model at <code>log_model</code> time</td><td><code>load_context()</code></td><td>Log &amp; register a <strong>new model version</strong></td></tr>
+              <tr><td>2</td><td><strong>Bundle variables</strong></td><td><code>databricks.yml</code> targets / <code>--var</code> / <code>BUNDLE_VAR_*</code></td><td>At <code>bundle deploy</code> (they are templated into resources)</td><td><strong>Redeploy</strong> the bundle</td></tr>
+              <tr><td>3</td><td><strong>Job cluster <code>spark_env_vars</code></strong></td><td>Job YAML (from bundle vars)</td><td>Cluster start (process env of driver + executors)</td><td>Redeploy job; applies from the <strong>next run</strong> (job clusters are new each run)</td></tr>
+              <tr><td>3b</td><td><strong>Job parameters</strong></td><td>Job YAML defaults; overridable per run</td><td>Run start</td><td><strong>Immediate</strong> for that run &mdash; no redeploy</td></tr>
+              <tr><td>4</td><td><strong>Serving <code>environment_vars</code></strong></td><td>Endpoint config</td><td>Container start &rarr; <code>load_context()</code></td><td>Config update &rarr; <strong>new deployment</strong> (minutes, zero-downtime)</td></tr>
+              <tr><td>5</td><td><strong>AKS ConfigMap / Secret</strong></td><td>K8s manifests per overlay</td><td>Pod start (<code>Settings()</code> at import)</td><td><strong>Rolling restart</strong> of pods &mdash; editing the ConfigMap alone does nothing to running pods</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7.2 -->
+    <div class="step-box">
+      <div class="step-bar">7.2 <span class="step-title">&mdash; One value, traced through every layer: <code>CHURN_THRESHOLD</code></span></div>
+      <div class="step-body">
+        <pre class="diagram-pre">   model_config {"threshold": 0.42}           ← default, versioned with the model  (lowest)
+          ▲ overridden by
+   env CHURN_THRESHOLD=0.40                   ← spark_env_vars (batch)  /  environment_vars (serving)
+          ▲ overridden by
+   request "params": {"threshold": 0.35}      ← per-call, serving only; FastAPI sends it
+                                                 only if CHURN_API_DEFAULT_THRESHOLD is set   (highest)</pre>
+        <p class="mt-3">Consequences you must design for:</p>
+        <ul class="mb-0">
+          <li>The <strong>same customer can get a different label</strong> in the nightly batch table vs. the real-time API if the threshold differs between layers. Every output row carries <code>threshold_used</code> &mdash; that is not decoration, it is how you debug this.</li>
+          <li>A threshold is a <strong>business decision tied to a model's calibration</strong>. Version 8 may need 0.38 where version 7 needed 0.42. The safest default lives in <code>model_config</code> (it travels with the version); use env overrides for <em>temporary</em> operational changes and record why.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7.3 -->
+    <div class="step-box">
+      <div class="step-bar">7.3 <span class="step-title">&mdash; A typed config loader with explicit precedence (batch side)</span></div>
+      <div class="step-body">
+<pre><code class="language-python"># src/churn/config.py
+import argparse, datetime as dt, os
+from dataclasses import dataclass
+
+def _bool(v: str | None, default: bool = False) -> bool:
+    if v is None or v == "":
+        return default
+    return v.strip().lower() in ("1", "true", "yes", "y", "on")   # NEVER bool(v)
+
+@dataclass(frozen=True)
+class BatchConfig:
+    catalog: str
+    model_alias: str
+    input_table: str
+    output_table: str
+    scoring_date: str
+    run_mode: str
+    dry_run: bool
+    env_manager: str
+    log_level: str
+
+    @classmethod
+    def load(cls) -> "BatchConfig":
+        p = argparse.ArgumentParser()
+        p.add_argument("--scoring-date", default="")
+        p.add_argument("--run-mode", default="")
+        p.add_argument("--dry-run", default="")
+        a, _ = p.parse_known_args()
+
+        # precedence: job parameter (CLI arg)  >  env var  >  hard default
+        catalog = os.getenv("UC_CATALOG", "dev")
+        run_mode = a.run_mode or os.getenv("RUN_MODE", "incremental")
+        if run_mode not in ("incremental", "full"):
+            raise ValueError(f"RUN_MODE must be incremental|full, got {run_mode!r}")
+
+        return cls(
+            catalog=catalog,
+            model_alias=os.getenv("MODEL_ALIAS", "champion"),
+            input_table=os.getenv("INPUT_TABLE", f"{catalog}.crm.customer_features"),
+            output_table=os.getenv("OUTPUT_TABLE", f"{catalog}.ml.churn_predictions"),
+            scoring_date=a.scoring_date or os.getenv("SCORING_DATE") or dt.date.today().isoformat(),
+            run_mode=run_mode,
+            dry_run=_bool(a.dry_run or os.getenv("DRY_RUN")),
+            env_manager=os.getenv("MLFLOW_ENV_MANAGER", "local"),
+            log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
+        )
+</code></pre>
+        <ul class="mb-0">
+          <li><strong>Validate at startup</strong> and fail fast with a clear message &mdash; a job that fails in 30 s is better than one that writes 20 M rows to the wrong table.</li>
+          <li><strong>Derive, don't duplicate:</strong> tables are derived from <code>UC_CATALOG</code> unless explicitly overridden, so switching environments is one variable.</li>
+          <li><strong>Log the resolved config</strong> (minus secrets) at the start of every run.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7.4 -->
+    <div class="step-box">
+      <div class="step-bar">7.4 <span class="step-title">&mdash; Read env vars in <code>load_context()</code>, never at import time or in <code>log_model</code></span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-2">
+            <thead><tr><th>Where you call <code>os.getenv</code></th><th>What actually happens</th></tr></thead>
+            <tbody>
+              <tr><td>In <code>train.py</code> while building the model object</td><td>The value from the <strong>training cluster</strong> gets pickled into the model. Serving's env var is silently ignored.</td></tr>
+              <tr><td>At module import (top of <code>pyfunc_model.py</code>)</td><td>Works, but is evaluated at unpickling; hard to test and order-dependent.</td></tr>
+              <tr><td>In <code>load_context()</code></td><td><strong>Correct.</strong> Read once per process, from that process's environment.</td></tr>
+              <tr><td>In <code>predict()</code></td><td>Works but costs a syscall per batch and lets config change mid-process; only do it for values meant to be hot.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mb-0">With <code>spark_udf</code>, <code>load_context()</code> runs on <strong>executors</strong>. A value set only in the notebook with <code>os.environ["X"]="..."</code> exists only on the <strong>driver</strong> &mdash; executors never see it. Use cluster <code>spark_env_vars</code>, which apply to both.</p>
+      </div>
+    </div>
+
+    <!-- 7.5 -->
+    <div class="step-box">
+      <div class="step-bar">7.5 <span class="step-title">&mdash; Threading env vars: <code>OMP_NUM_THREADS</code> and friends</span></div>
+      <div class="step-body">
+        <p>Several sklearn estimators (HistGradientBoosting, KMeans, anything on BLAS) use <strong>OpenMP / MKL / OpenBLAS threads</strong>, defaulting to <em>all cores visible</em>. On Spark, each executor already runs one Python worker <em>per core</em>:</p>
+        <div class="code-window">
+          <div class="code-titlebar"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span><span class="code-filename">oversubscription.txt</span></div>
+          <pre><code>8-core executor  x  8 concurrent Python workers  x  8 OpenMP threads each
+= 64 threads fighting for 8 cores  ->  context switching, 2-5x SLOWER scoring
+
+Fix (batch):   OMP_NUM_THREADS=1  MKL_NUM_THREADS=1  OPENBLAS_NUM_THREADS=1
+               -> Spark provides the parallelism, each worker is single-threaded
+
+Serving:       one request = one row -> threading adds overhead, not speed.
+               OMP_NUM_THREADS=1 is usually fastest; benchmark 1 vs 2 for large micro-batches.
+</code></pre>
+        </div>
+        <div class="card accent-red shadow-sm mb-0">
+          <div class="card-body py-2"><p class="mb-0 small">These must be set <strong>before the library is imported</strong> &mdash; that is why they belong in cluster / endpoint environment config, not in Python code after <code>import sklearn</code>. Likewise set <code>n_jobs=1</code> (or leave default) on estimators; never ship <code>n_jobs=-1</code> into a Spark UDF.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7.6 -->
+    <div class="step-box">
+      <div class="step-bar">7.6 <span class="step-title">&mdash; More intricacies (the ones that bite)</span></div>
+      <div class="step-body">
+        <h5 class="fw-bold text-primary mt-0 mb-2">7.6.1 &nbsp;Secrets: reference, never inline</h5>
+        <ul>
+          <li>Both <code>spark_env_vars</code> and serving <code>environment_vars</code> accept <code>"{{secrets/&lt;scope&gt;/&lt;key&gt;}}"</code>. The value is resolved at start-up and <strong>redacted</strong> in notebook output and logs. Back the scope with <strong>Azure Key Vault</strong> so rotation happens in one place.</li>
+          <li>The identity that <strong>creates/updates</strong> the endpoint or job needs <code>READ</code> on the secret scope &mdash; otherwise deployment fails, not the first request.</li>
+          <li>Rotating a secret does <strong>not</strong> update running containers. Batch picks it up next run; serving needs a config update (or bump a dummy env var like <code>CONFIG_REV</code>) to restart.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">7.6.2 &nbsp;Kubernetes ConfigMap edits don't reach running pods</h5>
+        <ul>
+          <li>Values injected via <code>env</code>/<code>envFrom</code> are copied at <strong>container start</strong>. <code>kubectl edit configmap</code> changes nothing until pods restart.</li>
+          <li>Fix: add a <code>checksum/config</code> annotation on the pod template (Helm/Kustomize can generate it) so a ConfigMap change triggers a rolling update, or run <code>kubectl rollout restart deploy/churn-api</code>. With GitOps (Argo CD / Flux), the commit is the change record.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">7.6.3 &nbsp;Aliases vs pinned versions</h5>
+        <ul>
+          <li><code>MODEL_ALIAS=champion</code> in batch = "whatever is champion at run start". Great for automatic promotion, dangerous if someone moves the alias by mistake. Add <code>MODEL_VERSION</code> as an optional override env var to <strong>pin</strong> batch during an incident.</li>
+          <li>Serving cannot use an alias. Keep <code>serving_version</code> as an explicit bundle variable updated by the promotion pipeline.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">7.6.4 &nbsp;Environment parity: <code>env_manager</code></h5>
+        <ul>
+          <li>Serving always rebuilds the model's <strong>exact</strong> logged requirements. Batch with <code>env_manager="local"</code> uses the <strong>cluster's</strong> libraries &mdash; if the ML runtime has sklearn 1.4 and the model was trained with 1.5.2, you get warnings at best and different predictions or unpickling errors at worst.</li>
+          <li>Either pin the runtime to match training (preferred: train and score on the same ML Runtime version, install the model's <code>requirements.txt</code> as job libraries), or set <code>MLFLOW_ENV_MANAGER=virtualenv</code> to recreate the training env on executors (slower start, perfect parity).</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">7.6.5 &nbsp;Serverless compute differences</h5>
+        <ul>
+          <li><strong>Serverless jobs</strong> don't take <code>spark_env_vars</code> or a <code>node_type</code>; dependencies go in an <code>environments</code> spec. Pass configuration as <strong>job parameters</strong> instead. Write your config loader so every env var can also arrive as a parameter (as in &sect;7.3) and you can switch compute types without code changes.</li>
+          <li>Model Serving is always serverless &mdash; <code>environment_vars</code> is the only env mechanism.</li>
+        </ul>
+
+        <h5 class="fw-bold text-primary mt-3 mb-2">7.6.6 &nbsp;Naming, reserved names, and leakage</h5>
+        <ul class="mb-0">
+          <li>Prefix your own variables (<code>CHURN_*</code>, <code>CHURN_API_*</code>) so they never collide with platform ones (<code>DATABRICKS_*</code>, <code>MLFLOW_*</code>, <code>SPARK_*</code>, <code>AZURE_*</code>, <code>PYSPARK_*</code>).</li>
+          <li><code>DATABRICKS_HOST</code> / <code>DATABRICKS_TOKEN</code> set on a laptop are picked up by the CLI and SDK <strong>before</strong> your profile &mdash; the classic "I deployed dev config to prod" mistake. CI should use explicit <code>-t &lt;target&gt;</code> and a dedicated service principal per environment.</li>
+          <li>Never log <code>os.environ</code> wholesale. Log the parsed config object with secrets masked (<code>SecretStr</code> does this for you).</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 8. SCENARIOS -->
+  <section id="scenarios" class="mb-5">
+    <h2 class="section-title">8. "I Want To…" — Change Scenarios Playbook</h2>
+
+    <div class="card shadow-sm accent-green mb-4">
+      <div class="card-body">
+        <p class="mb-0">The practical payoff of &sect;7: for each common request, <strong>what to change, where, and what it costs</strong>.</p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped lib-table">
+        <thead><tr><th>I want to&hellip;</th><th>Change</th><th>Where</th><th>Takes effect</th></tr></thead>
+        <tbody>
+          <tr><td>Back-fill scores for last Tuesday</td><td><code>scoring_date=2026-09-29</code></td><td>Job parameter (Run now with different params)</td><td>That run only</td></tr>
+          <tr><td>Preview a full re-score without writing</td><td><code>run_mode=full</code>, <code>dry_run=true</code></td><td>Job parameters</td><td>That run only</td></tr>
+          <tr><td>Lower the churn threshold for a retention campaign (both paths)</td><td><code>churn_threshold</code> &rarr; 0.38</td><td>Bundle var &rarr; <code>spark_env_vars</code> + serving <code>environment_vars</code></td><td>Bundle redeploy: batch next run, serving after new deployment (minutes)</td></tr>
+          <tr><td>Try a threshold for one UI user only</td><td>Request <code>params.threshold</code></td><td>FastAPI (feature flag / request)</td><td>Immediate, per call</td></tr>
+          <tr><td>Promote v8 to champion</td><td>Alias <code>@champion</code> &rarr; 8 <strong>and</strong> <code>serving_version</code> &rarr; 8</td><td>UC registry + bundle var</td><td>Batch next run; serving after deployment</td></tr>
+          <tr><td>Roll back the model in an incident</td><td>Alias &rarr; 7; <code>serving_version</code> &rarr; 7 (or traffic 100% to the old served entity if still present)</td><td>UC + endpoint config</td><td>Traffic shift: ~seconds&ndash;minutes</td></tr>
+          <tr><td>Canary a challenger at 10%</td><td>Add served entity + <code>traffic_config</code></td><td>Endpoint config</td><td>After deployment</td></tr>
+          <tr><td>Point staging FastAPI at the staging endpoint</td><td><code>CHURN_API_SERVING_ENDPOINT</code>, <code>CHURN_API_DATABRICKS_HOST</code></td><td>Staging ConfigMap overlay</td><td>Rolling restart</td></tr>
+          <tr><td>Survive Databricks blips gracefully in the UI</td><td><code>CHURN_API_FALLBACK_ON_ERROR=true</code></td><td>ConfigMap</td><td>Rolling restart</td></tr>
+          <tr><td>Debug one bad batch run</td><td><code>LOG_LEVEL=DEBUG</code></td><td>Bundle var (or a debug job parameter)</td><td>Next run</td></tr>
+          <tr><td>Handle 3&times; peak traffic for a launch</td><td><code>serving_size</code> Medium &rarr; Large; AKS HPA max</td><td>Bundle var + HPA</td><td>After deployment; schedule ahead</td></tr>
+          <tr><td>Speed up a slow batch job</td><td><code>max_workers</code>, <code>node_type</code>, <code>OMP_NUM_THREADS=1</code></td><td>Bundle vars</td><td>Next run</td></tr>
+          <tr><td>Rotate the feature-API key</td><td>Update Key Vault secret</td><td>Key Vault (scope-backed)</td><td>Batch next run; serving after a forced config update</td></tr>
+          <tr><td>Freeze batch on a version during an investigation</td><td><code>MODEL_VERSION=7</code> (overrides alias)</td><td><code>spark_env_vars</code></td><td>Next run</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 9. CICD -->
+  <section id="cicd" class="mb-5">
+    <h2 class="section-title">9. CI/CD &amp; Model Promotion</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Two release trains: <strong>code</strong> (wrapper, job script, API) promoted through git, and <strong>model versions</strong> promoted through the registry. The pipeline ties them together so a promotion updates <em>both</em> consumers.</p>
+      </div>
+    </div>
+
+    <!-- 9.1 -->
+    <div class="step-box">
+      <div class="step-bar">9.1 <span class="step-title">&mdash; Pipeline stages</span></div>
+      <div class="step-body">
+        <ol class="mb-0">
+          <li><strong>PR (CI):</strong> lint, unit tests (<code>features.py</code>, config loader), <strong>contract test</strong> &mdash; load the model locally with <code>mlflow.pyfunc.load_model</code> and assert output columns/types; <code>databricks bundle validate -t staging</code>.</li>
+          <li><strong>Merge to main:</strong> build wheel &rarr; <code>databricks bundle deploy -t staging</code> &rarr; run training job &rarr; register version N in <code>staging.ml.churn_model</code> with <code>@challenger</code>.</li>
+          <li><strong>Validation gate:</strong> champion-vs-challenger evaluation job (AUC, calibration, fairness slices, latency on the staging endpoint); fail the pipeline if challenger is worse.</li>
+          <li><strong>Copy to prod catalog:</strong> <code>MlflowClient().copy_model_version("models:/staging.ml.churn_model/N", "prod.ml.churn_model")</code> (or retrain in prod against prod data &mdash; pick one policy).</li>
+          <li><strong>Prod deploy (manual approval):</strong> set <code>@champion</code>; deploy bundle with <code>--var serving_version=M</code>; smoke-test the endpoint; smoke-test the AKS API <code>/v1/churn/score</code>.</li>
+          <li><strong>FastAPI repo:</strong> independent pipeline &mdash; build image, push to ACR, update the kustomize overlay; only touches the endpoint <em>name</em>, never the model version.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- 9.2 -->
+    <div class="step-box">
+      <div class="step-bar">9.2 <span class="step-title">&mdash; Promotion step (GitHub Actions excerpt)</span></div>
+      <div class="step-body">
+<pre><code class="language-yaml">promote-prod:
+  environment: production            # requires reviewer approval
+  runs-on: ubuntu-latest
+  env:
+    DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST_PROD }}
+    ARM_CLIENT_ID: ${{ vars.SP_CLIENT_ID_PROD }}          # OIDC federation, no secret
+    ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+    DATABRICKS_AUTH_TYPE: github-oidc
+  steps:
+    - uses: actions/checkout@v4
+    - uses: databricks/setup-cli@main
+    - name: Move champion alias
+      run: python ci/set_alias.py --model prod.ml.churn_model --alias champion --version ${{ inputs.version }}
+    - name: Deploy bundle with pinned serving version
+      run: databricks bundle deploy -t prod --var="serving_version=${{ inputs.version }}"
+    - name: Smoke test endpoint
+      run: python ci/smoke_test.py --endpoint churn-scoring-prod --expect-version uc-v${{ inputs.version }}
+</code></pre>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 10. MONITORING -->
+  <section id="monitoring" class="mb-5">
+    <h2 class="section-title">10. Monitoring &amp; Operations</h2>
+
+    <div class="card shadow-sm accent-blue mb-4">
+      <div class="card-body">
+        <p class="mb-0">Monitor three things separately: <strong>is it running</strong> (jobs, endpoint, API health), <strong>is it fast</strong> (latency, job duration), and <strong>is it right</strong> (data drift, prediction drift, accuracy once labels arrive).</p>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">10.1 <span class="step-title">&mdash; Signals per component</span></div>
+      <div class="step-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Component</th><th>Signal</th><th>Alert when</th></tr></thead>
+            <tbody>
+              <tr><td>Batch job</td><td>Run status, duration, row count written</td><td>Failed after retries; duration &gt; 40 min; rows written &lt; 90% of yesterday</td></tr>
+              <tr><td>Serving endpoint</td><td>Request rate, p95 latency, 4xx/5xx, provisioned concurrency usage</td><td>p95 &gt; 150 ms; 5xx &gt; 1%; concurrency &gt; 80% for 10 min</td></tr>
+              <tr><td>FastAPI on AKS</td><td>OpenTelemetry traces (span around the Databricks call), 503 rate, token refresh failures</td><td>503 &gt; 0.5%; any token refresh failure</td></tr>
+              <tr><td>Model quality</td><td><strong>Lakehouse Monitoring</strong> on <code>churn_predictions</code> and the inference table (InferenceLog profile): feature drift, prediction distribution, accuracy vs. late-arriving labels</td><td>PSI &gt; 0.2 on key features; mean churn_probability shifts &gt; 25%; AUC drop &gt; 0.03</td></tr>
+              <tr><td>Consistency</td><td>Daily job joining batch vs. real-time scores for the same customer/day</td><td>Label disagreement &gt; 1% (usually a threshold or version mismatch &mdash; see &sect;7.2)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- 11. GO LIVE -->
+  <section id="golive" class="mb-5">
+    <h2 class="section-title">11. Go-Live Checklist</h2>
+
+    <div class="step-box">
+      <div class="step-bar">11.1 <span class="step-title">&mdash; Model &amp; registry</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>All preprocessing inside one sklearn <code>Pipeline</code>; <code>handle_unknown="ignore"</code> on encoders.</li>
+          <li>pyfunc wrapper with fixed output schema; signature + input example + pinned requirements logged.</li>
+          <li>Model registered in UC per environment catalog; <code>@champion</code> alias set; lineage visible.</li>
+          <li>Contract test in CI asserts output columns and types.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.2 <span class="step-title">&mdash; Batch</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Job deployed via bundle with <code>run_as</code> service principal; <code>max_concurrent_runs: 1</code>.</li>
+          <li>Idempotent MERGE; <code>uc_model_version</code> and <code>threshold_used</code> written per row.</li>
+          <li><code>OMP_NUM_THREADS=1</code> etc. in <code>spark_env_vars</code>; runtime libraries match training.</li>
+          <li>Retries, timeout, duration health rule, and failure notifications configured.</li>
+          <li>Back-fill run with a job parameter tested end to end.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.3 <span class="step-title">&mdash; Real-time</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Endpoint pinned to the champion version; <code>scale_to_zero_enabled: false</code> in prod; size from load test.</li>
+          <li>Inference table enabled; rate limit set; only the AKS service principal has <code>CAN_QUERY</code>.</li>
+          <li>AKS &rarr; Databricks over Private Link (or IP access list); same region.</li>
+          <li>Workload Identity (or OAuth M2M via Key Vault) &mdash; no PATs; token cached and refreshed early.</li>
+          <li>FastAPI timeouts, bounded retries, connection pool; readiness probe does not hit the model.</li>
+          <li>ConfigMap changes roll pods (checksum annotation or GitOps).</li>
+          <li>Load test at 2&times; expected peak meets p95 &lt; 300 ms end to end.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step-box">
+      <div class="step-bar">11.4 <span class="step-title">&mdash; Operations</span></div>
+      <div class="step-body">
+        <ul class="checklist mb-0">
+          <li>Every env var documented (Appendix A) with owner, layer, and how to change it.</li>
+          <li>Rollback runbook rehearsed: alias + <code>serving_version</code> back to previous version.</li>
+          <li>Lakehouse Monitoring + batch-vs-realtime consistency job live with alerts.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+  <!-- APPENDIX -->
+  <section id="appendix" class="mb-5">
+    <h2 class="section-title">Appendix A — Environment Variable Quick Reference</h2>
+    <div class="card shadow-sm accent-yellow">
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped lib-table mb-0">
+            <thead><tr><th>Variable</th><th>Used by</th><th>Layer</th><th>Example (dev / prod)</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>UC_CATALOG</code></td><td>Batch, training</td><td>spark_env_vars</td><td>dev / prod</td><td>Selects catalog; tables and model name derived from it</td></tr>
+              <tr><td><code>MODEL_ALIAS</code></td><td>Batch</td><td>spark_env_vars</td><td>champion / champion</td><td>Which alias to resolve at run start</td></tr>
+              <tr><td><code>MODEL_VERSION</code></td><td>Batch</td><td>spark_env_vars</td><td>unset / unset</td><td>Optional pin; overrides alias</td></tr>
+              <tr><td><code>INPUT_TABLE</code> / <code>OUTPUT_TABLE</code></td><td>Batch</td><td>spark_env_vars</td><td>derived</td><td>Explicit table override</td></tr>
+              <tr><td><code>SCORING_DATE</code></td><td>Batch</td><td>job parameter</td><td>"" &rarr; today</td><td>Snapshot to score; back-fills</td></tr>
+              <tr><td><code>RUN_MODE</code></td><td>Batch</td><td>job parameter</td><td>incremental</td><td><code>incremental</code> | <code>full</code></td></tr>
+              <tr><td><code>DRY_RUN</code></td><td>Batch</td><td>job parameter</td><td>false</td><td>Score without writing</td></tr>
+              <tr><td><code>MLFLOW_ENV_MANAGER</code></td><td>Batch</td><td>spark_env_vars</td><td>local / local</td><td><code>local</code> | <code>virtualenv</code> parity trade-off</td></tr>
+              <tr><td><code>CHURN_THRESHOLD</code></td><td>Model (both paths)</td><td>spark_env_vars / environment_vars</td><td>0.42 / 0.42</td><td>Overrides <code>model_config.threshold</code></td></tr>
+              <tr><td><code>MODEL_VERSION_LABEL</code></td><td>Model (serving)</td><td>environment_vars</td><td>uc-v8 / uc-v7</td><td>Returned in every prediction</td></tr>
+              <tr><td><code>RETURN_TOP_FACTORS</code></td><td>Model</td><td>environment_vars</td><td>true / false</td><td>Optional explanation output</td></tr>
+              <tr><td><code>OMP_NUM_THREADS</code>, <code>MKL_NUM_THREADS</code>, <code>OPENBLAS_NUM_THREADS</code></td><td>Both</td><td>spark_env_vars / environment_vars</td><td>1 / 1</td><td>Prevent thread oversubscription</td></tr>
+              <tr><td><code>LOG_LEVEL</code></td><td>Both</td><td>bundle var</td><td>DEBUG / INFO</td><td>Logging verbosity</td></tr>
+              <tr><td><code>FEATURE_API_KEY</code>, <code>ALERT_WEBHOOK_URL</code></td><td>Serving, batch</td><td><code>{{secrets/…}}</code></td><td>scope ref</td><td>Secrets via Key Vault&ndash;backed scope</td></tr>
+              <tr><td><code>CHURN_API_ENV</code></td><td>FastAPI</td><td>ConfigMap</td><td>dev / prod</td><td>Environment name in logs/metrics</td></tr>
+              <tr><td><code>CHURN_API_DATABRICKS_HOST</code></td><td>FastAPI</td><td>ConfigMap</td><td>adb-111… / adb-333…</td><td>Workspace URL</td></tr>
+              <tr><td><code>CHURN_API_SERVING_ENDPOINT</code></td><td>FastAPI</td><td>ConfigMap</td><td>churn-scoring-dev / -prod</td><td>Endpoint to call</td></tr>
+              <tr><td><code>CHURN_API_AUTH_MODE</code></td><td>FastAPI</td><td>ConfigMap</td><td>oauth_m2m / workload_identity</td><td>Token acquisition strategy</td></tr>
+              <tr><td><code>CHURN_API_CLIENT_ID</code> / <code>CHURN_API_CLIENT_SECRET</code></td><td>FastAPI</td><td>Secret (Key Vault CSI)</td><td>&mdash;</td><td>Only for <code>oauth_m2m</code></td></tr>
+              <tr><td><code>CHURN_API_READ_TIMEOUT_S</code> / <code>CONNECT_TIMEOUT_S</code></td><td>FastAPI</td><td>ConfigMap</td><td>10 / 3</td><td>Bound the Databricks call</td></tr>
+              <tr><td><code>CHURN_API_MAX_RETRIES</code></td><td>FastAPI</td><td>ConfigMap</td><td>0 / 2</td><td>Retries on 429/5xx/timeouts</td></tr>
+              <tr><td><code>CHURN_API_DEFAULT_THRESHOLD</code></td><td>FastAPI</td><td>ConfigMap</td><td>unset</td><td>Sends <code>params.threshold</code> on every call (overrides endpoint)</td></tr>
+              <tr><td><code>CHURN_API_FALLBACK_ON_ERROR</code></td><td>FastAPI</td><td>ConfigMap</td><td>false / false</td><td>Degrade to "no_action" instead of 503</td></tr>
+              <tr><td><code>AZURE_CLIENT_ID</code>, <code>AZURE_TENANT_ID</code>, <code>AZURE_FEDERATED_TOKEN_FILE</code></td><td>FastAPI</td><td>Injected by Workload Identity webhook</td><td>auto</td><td>Do not set by hand</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 mb-0">Keep this table in the repo next to <code>databricks.yml</code> and update it in the same PR that adds or changes a variable.</p>
+      </div>
+    </div>
+    <p class="back-to-top mt-2"><a href="#toc">&uarr; Back to Table of Contents</a></p>
+  </section>
+
+</main>
+
+<footer class="text-white py-4 mt-5">
+  <div class="container text-center small">
+    MLOps Playbook &mdash; productionizing a scikit-learn model in Azure Databricks as a batch job and as a real-time endpoint called from FastAPI on AKS. Workspace URLs, sizes, latencies, and library versions are worked examples &mdash; replace them with values from your own workspace, load tests, and training environment.
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/build/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>
